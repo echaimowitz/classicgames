@@ -8,6 +8,8 @@ No build step and no dependencies: just HTML, CSS and JavaScript.
 
 ## The games
 
+### Arcade
+
 | Game | Genre | Touch | Keyboard / mouse |
 |---|---|---|---|
 | **Paddle Duel** | Paddle duel vs. CPU | Drag anywhere | Mouse or ← → / A D |
@@ -17,6 +19,23 @@ No build step and no dependencies: just HTML, CSS and JavaScript.
 | **Crystal Drift** | Rock-blasting space shooter (auto-aim) | Drag to fly | Mouse or arrows |
 | **Maze Bandit** | Maze chase, 3 vaults, 4 guard personalities | Swipe to turn | Arrows / WASD |
 | **Turbo Lanes** | Night-time lane racer with fuel | Tap left / right side | ← → or click sides |
+
+### Board games
+
+Each board game has four modes: **vs CPU Easy**, **Medium**, **Hard**, or
+**2 Players**, taking turns on one device. Players take turns going first, and
+your win / loss / draw record is saved for each mode.
+
+| Game | How to play | CPU on Hard |
+|---|---|---|
+| **Tic-Tac-Toe** | Tap a square | Unbeatable: checks every possible game |
+| **Four in a Row** | Tap a column to drop a disc | Looks many moves ahead (time-limited search) |
+| **Checkers** | Tap a piece, then a glowing square. Jumps are mandatory | Looks ahead, follows capture sequences |
+| **Reversi** | Tap a glowing square to flip discs | Values corners and edges, limits your options |
+| **Dots & Boxes** | Tap between two dots | Never gives a free box, sacrifices the smallest chain |
+
+On PC, board games also work with arrows + Space, and `M` returns to mode
+select after a round.
 
 `P` or `Esc` pauses on PC. The game auto-pauses if you switch apps. High
 scores are saved on the device.
@@ -48,7 +67,8 @@ js/font.js            5x7 pixel font used everywhere
 js/audio.js           synthesized retro sound effects (WebAudio)
 js/input.js           keyboard + mouse + touch + swipe in one place
 js/storage.js         high scores / settings (localStorage)
-js/arcade.js          menu, game loop, pause / game-over screens, scaling
+js/arcade.js          menu, game loop, pause / game-over screens, mode picker, scaling
+js/boardkit.js        shared board-game parts: modes, scoreboard, CPU turns, records
 js/games/*.js         one file per game
 js/games/_template.js starting point for a new game
 sw.js                 offline cache (service worker)
@@ -68,6 +88,11 @@ The shell already handles the rest: the menu card, start, pause and game-over
 screens, high scores, touch and keyboard input, sound, and scaling to any
 screen. Every game draws on the same 360 × 640 portrait canvas. The template's
 comments list the full `api`.
+
+**A board game?** Add `category: 'board'`, `modes: CG.boardkit.MODES` and
+`cardStat`, then build a `CG.boardkit.match(...)` that handles turns, the
+scoreboard and the win / loss record. `js/games/tic-tac-toe.js` is the
+simplest example to copy.
 
 Whenever you change any file, bump `VERSION` in `sw.js`. Otherwise phones
 that installed the app keep running the cached copy.

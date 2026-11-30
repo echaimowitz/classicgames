@@ -409,7 +409,7 @@
         pickups.forEach((p) => {
           g.fillStyle = '#ffd23f';
           g.fillRect(p.x - 12, p.y - 8, 24, 16);
-          T(g, 'x2', p.x, p.y - 5, 1.5, '#000', 'center');
+          T(g, '\u00d72', p.x, p.y - 5, 1.5, '#000', 'center');
         });
 
         if (player.alive && (player.inv <= 0 || Math.floor(player.inv * 10) % 2 === 0)) {

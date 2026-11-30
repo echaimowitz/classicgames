@@ -305,7 +305,7 @@
               comboT = 2.5;
               const pts = 25 * combo;
               addScore(pts);
-              texts.push({ x: c.x, y: c.y - 10, t: 0.8, s: combo > 1 ? 'x' + combo : '+' + pts, c: '#4ef0ff' });
+              texts.push({ x: c.x, y: c.y - 10, t: 0.8, s: combo > 1 ? '\u00d7' + combo : '+' + pts, c: '#4ef0ff' });
               api.sfx(combo > 3 ? 'bonus' : 'eat');
               continue;
             }
@@ -409,7 +409,7 @@
           g.beginPath(); g.moveTo(0, -7); g.lineTo(5, 6); g.lineTo(0, 3); g.lineTo(-5, 6); g.closePath(); g.stroke();
           g.restore();
         }
-        if (combo > 1) T(g, 'COMBO x' + combo, W / 2, 36, 2, '#4ef0ff', 'center');
+        if (combo > 1) T(g, 'COMBO \u00d7' + combo, W / 2, 36, 2, '#4ef0ff', 'center');
         if (msgT > 0 && state === 'playing') T(g, msg, W / 2, H / 2 - 120, 4, msg === 'EXTRA SHIP!' ? '#ffd23f' : '#fff', 'center');
       }
 

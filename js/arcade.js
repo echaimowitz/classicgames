@@ -52,6 +52,7 @@
   let current = null, inst = null, state = 'menu';
   let raf = 0, last = 0, acc = 0, overAt = 0, lastScore = 0, newBest = false;
   let shakeT = 0, shakeAmt = 0;
+  let mode = null, modeSel = 0;            // for games that offer modes (board games)
 
   function makeApi(def) {
     return Object.assign({
@@ -62,6 +63,9 @@
       textWidth: font.width,
       sprite,
       best: () => store.best(def.id),
+      mode: () => mode,
+      /** Return to the mode-picker screen (board games' "change mode" button). */
+      chooseMode() { state = 'ready'; updatePauseBtn(); },
       shake(amount, time) { shakeAmt = Math.max(shakeAmt, amount); shakeT = Math.max(shakeT, time || 0.3); },
       gameOver(score) {
         if (state !== 'playing') return;
@@ -86,7 +90,16 @@
 
     const grid = $('cart-grid');
     grid.innerHTML = '';
-    games.forEach((def) => {
+    let section = null;
+    games.slice().sort((a, b) => (a.category === 'board') - (b.category === 'board')).forEach((def) => {
+      const cat = def.category === 'board' ? 'BOARD GAMES' : 'ARCADE GAMES';
+      if (cat !== section) {
+        section = cat;
+        const h = document.createElement('h2');
+        h.className = 'section-title';
+        h.textContent = cat;
+        grid.appendChild(h);
+      }
       const card = document.createElement('button');
       card.className = 'cart';
       card.style.setProperty('--c', def.color);
@@ -116,8 +129,11 @@
 
       const b = document.createElement('div');
       b.className = 'cart-best';
-      const best = store.best(def.id);
-      b.textContent = best ? 'BEST ' + best : 'NEW!';
+      if (def.cardStat) b.textContent = def.cardStat() || 'NEW!';
+      else {
+        const best = store.best(def.id);
+        b.textContent = best ? 'BEST ' + best : 'NEW!';
+      }
       card.appendChild(b);
 
       card.addEventListener('click', () => { location.hash = '#/' + def.id; });
@@ -144,6 +160,11 @@
   function launch(def) {
     current = def;
     inst = def.create(makeApi(def));
+    mode = null;
+    if (def.modes) {
+      const saved = store.get('mode.' + def.id, def.modes[0].id);
+      modeSel = Math.max(0, def.modes.findIndex((m) => m.id === saved));
+    }
     inst.reset();
     state = 'ready';
     menuEl.hidden = true;
@@ -205,10 +226,11 @@
       }
       if (shakeT > 0) shakeT -= dt;
     } else {
-      if (state === 'ready' && input.action()) { state = 'playing'; audio.play('start'); updatePauseBtn(); }
+      if (state === 'ready' && current.modes) readyModes();
+      else if (state === 'ready' && input.action()) { state = 'playing'; audio.play('start'); updatePauseBtn(); }
       else if (state === 'paused' && input.action()) setPaused(false);
       else if (state === 'over' && input.action() && now - overAt > 800) {
-        inst.reset();
+        inst.reset(mode);
         state = 'playing';
         audio.play('start');
         updatePauseBtn();
@@ -231,15 +253,64 @@
     drawOverlay(now);
   }
 
+  // ---- mode picker ---------------------------------------------------------
+  const modeRect = (i) => ({ x: 40, y: 236 + i * 62, w: W - 80, h: 50 });
+  const inRect = (p, r) => p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h;
+
+  function startMode(i) {
+    modeSel = i;
+    mode = current.modes[i].id;
+    store.set('mode.' + current.id, mode);
+    inst.reset(mode);
+    state = 'playing';
+    audio.play('start');
+    updatePauseBtn();
+  }
+
+  function readyModes() {
+    const n = current.modes.length;
+    if (input.hit('ArrowUp', 'KeyW')) { modeSel = (modeSel + n - 1) % n; audio.play('blip'); }
+    if (input.hit('ArrowDown', 'KeyS')) { modeSel = (modeSel + 1) % n; audio.play('blip'); }
+    const p = input.pointer;
+    if (p.moved && p.type === 'mouse') {
+      for (let i = 0; i < n; i++) if (inRect(p, modeRect(i))) modeSel = i;
+    }
+    if (p.justDown) {
+      for (let i = 0; i < n; i++) if (inRect(p, modeRect(i))) { startMode(i); return; }
+    }
+    if (input.hit('Space', 'Enter')) startMode(modeSel);
+  }
+
+  function drawModes(now) {
+    const T = font.draw, cx = W / 2;
+    const size = font.width(current.title, 4) > W - 24 ? 3 : 4;
+    T(g, current.title, cx, 110, size, current.color, 'center');
+    T(g, 'CHOOSE A MODE', cx, 186, 2, '#cfd3ff', 'center');
+    current.modes.forEach((m, i) => {
+      const r = modeRect(i), hot = i === modeSel;
+      g.fillStyle = hot ? current.color : '#151528';
+      g.fillRect(r.x, r.y, r.w, r.h);
+      g.fillStyle = hot ? '#000' : '#2a2a48';
+      if (!hot) { g.fillRect(r.x, r.y, r.w, 2); g.fillRect(r.x, r.y + r.h - 2, r.w, 2); g.fillRect(r.x, r.y, 2, r.h); g.fillRect(r.x + r.w - 2, r.y, 2, r.h); }
+      T(g, m.label, cx, r.y + (m.sub ? 10 : 18), 2, hot ? '#000' : '#fff', 'center');
+      if (m.sub) T(g, m.sub, cx, r.y + 30, 1.5, hot ? '#000' : '#7d81a8', 'center');
+    });
+    const tip = (isTouch ? current.controls.touch : current.controls.keys) || [];
+    tip.forEach((l, i) => T(g, l, cx, 236 + current.modes.length * 62 + 16 + i * 22, 2, '#7d81a8', 'center'));
+  }
+
   function blink(now, rate) { return Math.floor(now / (rate || 500)) % 2 === 0; }
 
   function drawOverlay(now) {
     if (state === 'playing') return;
     const T = font.draw;
-    g.fillStyle = 'rgba(0,0,0,0.68)';
+    // the mode picker sits on a near-solid backdrop so the board behind doesn't distract
+    g.fillStyle = state === 'ready' && current.modes ? 'rgba(6,6,14,0.94)' : 'rgba(0,0,0,0.68)';
     g.fillRect(0, 0, W, H);
     const cx = W / 2;
-    if (state === 'ready') {
+    if (state === 'ready' && current.modes) {
+      drawModes(now);
+    } else if (state === 'ready') {
       const size = font.width(current.title, 4) > W - 24 ? 3 : 4;
       T(g, current.title, cx, 170, size, current.color, 'center');
       const lines = (isTouch ? current.controls.touch : current.controls.keys) || [];

@@ -55,7 +55,8 @@
     '(': '00010 00100 01000 01000 01000 00100 00010',
     ')': '01000 00100 00010 00010 00010 00100 01000',
     '*': '00000 00100 10101 01110 10101 00100 00000',
-    'x': '00000 00000 10001 01010 00100 01010 10001', // small times sign
+    '\u00d7': '00000 00000 10001 01010 00100 01010 10001', // \u00d7 small times sign
+    '&': '01100 10010 10100 01000 10101 10010 01101',
     '@': '00000 01010 11111 11111 01110 00100 00000', // heart
     '^': '00100 01110 11111 00100 00100 00100 00000', // up arrow
     '_': '00100 00100 00100 11111 01110 00100 00000', // down arrow
@@ -84,8 +85,7 @@
   }
 
   function norm(str) {
-    // Keep the special lowercase 'x' glyph, uppercase everything else.
-    return String(str).replace(/[a-wyz]/g, (m) => m.toUpperCase());
+    return String(str).toUpperCase();
   }
 
   function width(str, size) {

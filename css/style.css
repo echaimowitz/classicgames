@@ -64,6 +64,16 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
 @media (min-width: 720px) { .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; } }
 @media (min-width: 980px) { .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
 
+.section-title {
+  grid-column: 1 / -1;
+  margin: 14px 0 -4px;
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.3em;
+  color: var(--dim);
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 8px;
+}
 .cart {
   --c: var(--cyan);
   position: relative;
