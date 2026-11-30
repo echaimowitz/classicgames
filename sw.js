@@ -1,6 +1,6 @@
 /* Offline support: once loaded, the arcade works with no connection.
    Bump VERSION whenever you change files so phones pick up the update. */
-const VERSION = 'cg-v2';
+const VERSION = 'cg-v3';
 const FILES = [
   './',
   'index.html',
@@ -11,6 +11,7 @@ const FILES = [
   'js/audio.js',
   'js/input.js',
   'js/arcade.js',
+  'js/boardkit.js',
   'js/games/paddle-duel.js',
   'js/games/brickfall.js',
   'js/games/star-sentinel.js',
@@ -18,6 +19,11 @@ const FILES = [
   'js/games/crystal-drift.js',
   'js/games/maze-bandit.js',
   'js/games/turbo-lanes.js',
+  'js/games/tic-tac-toe.js',
+  'js/games/four-in-a-row.js',
+  'js/games/checkers.js',
+  'js/games/reversi.js',
+  'js/games/dots-and-boxes.js',
   'icons/icon-192.png',
   'icons/icon-512.png',
   'icons/apple-touch-icon.png',
