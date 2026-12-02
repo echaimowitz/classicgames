@@ -3,6 +3,7 @@
    - a scoreboard header with whose turn it is
    - CPU "thinking" pauses so its moves are easy to follow
    - end-of-round buttons (PLAY AGAIN / MODES) and saved win-loss records
+   - a RESET button (tap twice, or press R twice) that clears the current mode's record
    A game builds one `match` and hands it the game-specific bits. */
 (function () {
   'use strict';
@@ -27,6 +28,8 @@
 
   const BTN_AGAIN = { x: 16, y: 586, w: 204, h: 44 };
   const BTN_MODES = { x: 232, y: 586, w: 112, h: 44 };
+  const BTN_CLEAR = { x: 286, y: 2, w: 70, h: 26 }; // header, top right
+  const CONFIRM_SECS = 2.5;
   const inRect = (p, r) => p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h;
 
   function button(g, api, r, label, color, hot) {
@@ -51,7 +54,7 @@
   function match(api, opts) {
     const m = {
       mode: 'medium', cpu: true, turn: 0, first: 0, result: null, rec: null,
-      thinkT: 0, endT: 0, hot: null, winText: '', winColor: '#fff',
+      thinkT: 0, endT: 0, hot: null, winText: '', winColor: '#fff', confirmT: 0, clearedT: 0,
       names: ['YOU', 'CPU'],
     };
 
@@ -60,6 +63,7 @@
       m.cpu = m.mode !== '2p';
       m.names = m.cpu ? ['YOU', 'CPU'] : ['P1', 'P2'];
       m.rec = getRec(opts.id, m.mode);
+      m.confirmT = 0; m.clearedT = 0;
       m.first = 0;
       m.start();
     };
@@ -97,11 +101,33 @@
 
     /** Call every update. Returns true while the match itself is busy
         (CPU thinking or round over), so the game should skip human input. */
+    m.clearRecord = function () {
+      m.rec = { a: 0, b: 0, d: 0 };
+      CG.store.set(recKey(opts.id, m.mode), m.rec);
+    };
+
     m.update = function (dt) {
       const p = api.input.pointer;
+      if (p.type === 'mouse' && p.moved) {
+        m.hot = inRect(p, BTN_CLEAR) ? 'clear'
+          : m.result && inRect(p, BTN_AGAIN) ? 'again' : m.result && inRect(p, BTN_MODES) ? 'modes' : null;
+      }
+      // RESET: first press asks "SURE?", a second press within a few seconds clears the record
+      m.confirmT = Math.max(0, m.confirmT - dt);
+      m.clearedT = Math.max(0, m.clearedT - dt);
+      if ((p.justDown && inRect(p, BTN_CLEAR)) || api.input.hit('KeyR')) {
+        if (m.confirmT > 0) {
+          m.confirmT = 0; m.clearedT = 1.6;
+          m.clearRecord();
+          api.sfx('miss');
+        } else {
+          m.confirmT = CONFIRM_SECS;
+          api.sfx('blip');
+        }
+        return true; // this tap was for the button, not the board
+      }
       if (m.result) {
         m.endT += dt;
-        if (p.type === 'mouse' && p.moved) m.hot = inRect(p, BTN_AGAIN) ? 'again' : inRect(p, BTN_MODES) ? 'modes' : null;
         if (m.endT < 0.6) return true;
         if ((p.justDown && inRect(p, BTN_AGAIN)) || api.input.hit('Space', 'Enter')) {
           m.first = 1 - m.first; // take turns going first
@@ -124,6 +150,15 @@
       const T = api.text;
       const label = (MODES.find((x) => x.id === m.mode) || MODES[1]).label;
       T(g, label, W / 2, 10, 2, '#7d81a8', 'center');
+      // RESET button (top right); turns red and asks SURE? while waiting for the second press
+      const r = BTN_CLEAR, sure = m.confirmT > 0, hot = m.hot === 'clear';
+      const col = sure ? '#ff4d6d' : hot ? '#cfd3ff' : '#4a4e78';
+      g.fillStyle = sure ? 'rgba(255,77,109,0.18)' : '#0d0d1c';
+      g.fillRect(r.x, r.y, r.w, r.h);
+      g.fillStyle = col;
+      g.fillRect(r.x, r.y, r.w, 2); g.fillRect(r.x, r.y + r.h - 2, r.w, 2);
+      g.fillRect(r.x, r.y, 2, r.h); g.fillRect(r.x + r.w - 2, r.y, 2, r.h);
+      T(g, m.clearedT > 0 ? 'DONE' : sure ? 'SURE?' : 'RESET', r.x + r.w / 2, r.y + 8, 1.5, sure ? '#fff' : col, 'center');
       // two player panels
       [0, 1].forEach((who) => {
         const x = who === 0 ? 10 : W / 2 + 5, w = W / 2 - 15, y = 32, h = 54;
@@ -178,5 +213,5 @@
   }
 
   window.CG = window.CG || {};
-  CG.boardkit = { MODES, match, cardStat, inRect, button, deepen, TIMEOUT };
+  CG.boardkit = { MODES, match, cardStat, inRect, button, deepen, TIMEOUT, BTN_CLEAR };
 })();
