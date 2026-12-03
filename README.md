@@ -24,7 +24,8 @@ No build step and no dependencies: just HTML, CSS and JavaScript.
 
 Each board game has four modes: **vs CPU Easy**, **Medium**, **Hard**, or
 **2 Players**, taking turns on one device. Players take turns going first, and
-your win / loss / draw record is saved for each mode.
+your win / loss / draw record is saved for each mode. Tap **RESET** (top right of
+the board, or press R) twice to clear the record for the mode you are playing.
 
 | Game | How to play | CPU on Hard |
 |---|---|---|
