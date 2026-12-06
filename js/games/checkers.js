@@ -6,7 +6,7 @@
   'use strict';
   const W = 360;
   const N = 8, CELL = 40, BX = (W - N * CELL) / 2, BY = 150;
-  const COLORS = ['#ff4d6d', '#cfd3ff'];
+  const COLORS = CG.boardkit.colors('checkers', ['#ff4d6d', '#cfd3ff']);
   const DRAW_PLIES = 60; // this many moves with no capture or new king = draw
   const K = CG.boardkit;
 
@@ -70,7 +70,7 @@
     const who = owner(v);
     g.fillStyle = 'rgba(0,0,0,0.45)';
     g.beginPath(); g.arc(cx + 1.5, cy + 3, r, 0, Math.PI * 2); g.fill();
-    g.fillStyle = who === 0 ? '#b8203e' : '#7d81a8';
+    g.fillStyle = CG.boardkit.shade(COLORS[who], 0.6);
     g.beginPath(); g.arc(cx, cy + 2, r, 0, Math.PI * 2); g.fill();
     g.fillStyle = COLORS[who];
     g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.fill();

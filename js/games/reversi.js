@@ -5,7 +5,7 @@
   'use strict';
   const W = 360;
   const N = 8, CELL = 40, BX = (W - N * CELL) / 2, BY = 150;
-  const COLORS = ['#4ef0ff', '#ff4fd8'];
+  const COLORS = CG.boardkit.colors('reversi', ['#4ef0ff', '#ff4fd8']);
   const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [1, -1], [-1, 1], [-1, -1]];
   // classic positional weights: corners great, squares next to corners risky
   const WEIGHTS = [
