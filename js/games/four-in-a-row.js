@@ -5,7 +5,7 @@
   const W = 360;
   const COLS = 7, ROWS = 6, CELL = 46;
   const BX = (W - COLS * CELL) / 2, BY = 206;
-  const COLORS = ['#ffd23f', '#ff4d6d'];
+  const COLORS = CG.boardkit.colors('four-in-a-row', ['#ffd23f', '#ff4d6d']);
   const ORDER = [3, 2, 4, 1, 5, 0, 6]; // try centre columns first: better pruning
   const K = CG.boardkit;
 

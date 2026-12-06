@@ -19,6 +19,10 @@ No build step and no dependencies: just HTML, CSS and JavaScript.
 | **Crystal Drift** | Rock-blasting space shooter (auto-aim) | Drag to fly | Mouse or arrows |
 | **Maze Bandit** | Maze chase, 3 vaults, 4 guard personalities | Swipe to turn | Arrows / WASD |
 | **Turbo Lanes** | Night-time lane racer with fuel | Tap left / right side | ← → or click sides |
+| **Sky Shield** | Missile defense: protect 6 cities, splitting missiles from wave 3 | Tap the sky to fire | Click, or arrows + Space |
+| **Road Hopper** | Hop a chick across a road and a river to 4 nests | Tap to hop forward, swipe any way | Arrows / WASD |
+| **Lunar Drop** | Lander: touch down gently, tiny pads score more | Hold for engine, slide to steer | ↑ / Space engine, ← → steer |
+| **Bug Blaster** | Shoot a winding segmented bug through a crystal field (auto-fire) | Drag anywhere | Mouse or arrows |
 
 ### Board games
 
@@ -26,6 +30,8 @@ Each board game has four modes: **vs CPU Easy**, **Medium**, **Hard**, or
 **2 Players**, taking turns on one device. Players take turns going first, and
 your win / loss / draw record is saved for each mode. Tap **RESET** (top right of
 the board, or press R) twice to clear the record for the mode you are playing.
+Tap **COLORS** (top left, or press C) to pick each player's piece color. Pick
+a color the other player has and you swap. Choices are saved per game.
 
 | Game | How to play | CPU on Hard |
 |---|---|---|
@@ -34,6 +40,8 @@ the board, or press R) twice to clear the record for the mode you are playing.
 | **Checkers** | Tap a piece, then a glowing square. Jumps are mandatory | Looks ahead, follows capture sequences |
 | **Reversi** | Tap a glowing square to flip discs | Values corners and edges, limits your options |
 | **Dots & Boxes** | Tap between two dots | Never gives a free box, sacrifices the smallest chain |
+| **Mancala** | Tap one of your pits to sow its seeds (Kalah rules) | Searches deep, chains extra turns and captures |
+| **Five in a Row** | Tap a point on the 11 × 11 grid | Searches for double threats you can't block |
 
 On PC, board games also work with arrows + Space, and `M` returns to mode
 select after a round.
@@ -69,7 +77,7 @@ js/audio.js           synthesized retro sound effects (WebAudio)
 js/input.js           keyboard + mouse + touch + swipe in one place
 js/storage.js         high scores / settings (localStorage)
 js/arcade.js          menu, game loop, pause / game-over screens, mode picker, scaling
-js/boardkit.js        shared board-game parts: modes, scoreboard, CPU turns, records
+js/boardkit.js        shared board-game parts: modes, scoreboard, CPU turns, records, colors
 js/games/*.js         one file per game
 js/games/_template.js starting point for a new game
 sw.js                 offline cache (service worker)
@@ -92,8 +100,10 @@ comments list the full `api`.
 
 **A board game?** Add `category: 'board'`, `modes: CG.boardkit.MODES` and
 `cardStat`, then build a `CG.boardkit.match(...)` that handles turns, the
-scoreboard and the win / loss record. `js/games/tic-tac-toe.js` is the
-simplest example to copy.
+scoreboard and the win / loss record. Get the piece colors with
+`const COLORS = CG.boardkit.colors('your-id', [p1, p2])` and always draw with
+`COLORS[who]`: the COLORS / RESET buttons then work automatically.
+`js/games/tic-tac-toe.js` is the simplest example to copy.
 
 Whenever you change any file, bump `VERSION` in `sw.js`. Otherwise phones
 that installed the app keep running the cached copy.

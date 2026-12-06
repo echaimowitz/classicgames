@@ -6,7 +6,7 @@
   const W = 360;
   const B = 5, SP = 54;                       // 5 x 5 boxes, 6 x 6 dots
   const BX = (W - B * SP) / 2, BY = 186;
-  const COLORS = ['#4ecbff', '#ff8c42'];
+  const COLORS = CG.boardkit.colors('dots-and-boxes', ['#4ef0ff', '#ff8c42']);
   const K = CG.boardkit;
 
   // every edge: horizontal (r 0..B, c 0..B-1) then vertical (r 0..B-1, c 0..B)
@@ -47,11 +47,13 @@
 
     icon(g, w, h) {
       const s = 24, ox = 32, oy = 12;
-      g.fillStyle = 'rgba(78,203,255,0.3)'; g.fillRect(ox, oy, s, s); g.fillRect(ox + s, oy, s, s);
-      g.fillStyle = 'rgba(255,140,66,0.3)'; g.fillRect(ox + s * 2, oy + s, s, s);
-      g.fillStyle = '#4ecbff';
+      g.globalAlpha = 0.3;
+      g.fillStyle = COLORS[0]; g.fillRect(ox, oy, s, s); g.fillRect(ox + s, oy, s, s);
+      g.fillStyle = COLORS[1]; g.fillRect(ox + s * 2, oy + s, s, s);
+      g.globalAlpha = 1;
+      g.fillStyle = COLORS[0];
       g.fillRect(ox, oy, s * 2, 3); g.fillRect(ox, oy + s, s * 2, 3); g.fillRect(ox, oy, 3, s); g.fillRect(ox + s, oy, 3, s); g.fillRect(ox + s * 2, oy, 3, s);
-      g.fillStyle = '#ff8c42';
+      g.fillStyle = COLORS[1];
       g.fillRect(ox + s * 2, oy + s, s, 3); g.fillRect(ox + s * 2, oy + s * 2, s, 3); g.fillRect(ox + s * 3, oy + s, 3, s); g.fillRect(ox + s * 2, oy + s, 3, s);
       g.fillRect(ox + s, oy + s * 3, s, 3);
       g.fillStyle = '#fff';

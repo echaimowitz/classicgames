@@ -4,6 +4,7 @@
    - CPU "thinking" pauses so its moves are easy to follow
    - end-of-round buttons (PLAY AGAIN / MODES) and saved win-loss records
    - a RESET button (tap twice, or press R twice) that clears the current mode's record
+   - a COLORS button (or press C) that lets each player pick their piece color
    A game builds one `match` and hands it the game-specific bits. */
 (function () {
   'use strict';
@@ -29,7 +30,43 @@
   const BTN_AGAIN = { x: 16, y: 586, w: 204, h: 44 };
   const BTN_MODES = { x: 232, y: 586, w: 112, h: 44 };
   const BTN_CLEAR = { x: 286, y: 2, w: 70, h: 26 }; // header, top right
+  const BTN_COLOR = { x: 4, y: 2, w: 84, h: 26 };   // header, top left
   const CONFIRM_SECS = 2.5;
+
+  // ---- piece colors ------------------------------------------------------
+  /** Colors players can choose from (all bright enough for a dark board). */
+  const PALETTE = ['#4ef0ff', '#5b8cff', '#a77bff', '#ff4fd8', '#ff4d6d',
+                   '#ff8c42', '#ffd23f', '#5ee35e', '#cfd3ff', '#c8935a'];
+  const PALETTE_NAMES = ['CYAN', 'BLUE', 'PURPLE', 'PINK', 'RED', 'ORANGE', 'YELLOW', 'GREEN', 'SILVER', 'TAN'];
+  const colorSets = {}; // id -> { arr, defaults }
+  const isColor = (c) => typeof c === 'string' && /^#[0-9a-f]{6}$/i.test(c);
+
+  /** A game's two piece colors. Returns ONE array that is updated in place
+      whenever the players pick new colors, so a game can keep using
+      `COLORS[who]` everywhere (including its menu icon). */
+  function colors(id, defaults) {
+    const arr = defaults.slice();
+    colorSets[id] = { arr, defaults: defaults.slice() };
+    const saved = CG.store.get('colors.' + id, null);
+    if (Array.isArray(saved) && isColor(saved[0]) && isColor(saved[1]) && saved[0] !== saved[1]) {
+      arr[0] = saved[0]; arr[1] = saved[1];
+    }
+    return arr;
+  }
+
+  /** Darker (f < 1) or lighter (f > 1) version of a #rrggbb color. */
+  function shade(hex, f) {
+    const n = parseInt(hex.slice(1), 16);
+    const ch = (v) => Math.max(0, Math.min(255, Math.round(f <= 1 ? v * f : v + (255 - v) * (f - 1))));
+    return '#' + [n >> 16, (n >> 8) & 255, n & 255].map((v) => ch(v).toString(16).padStart(2, '0')).join('');
+  }
+
+  // color panel layout: two player sections with 5x2 swatch grids, then DONE
+  const SW = 52, SG = 10, SX = (W - (5 * SW + 4 * SG)) / 2;
+  const panelTop = (who) => 122 + who * 214;
+  const swatchRect = (who, i) => ({ x: SX + (i % 5) * (SW + SG), y: panelTop(who) + 76 + Math.floor(i / 5) * (SW + SG), w: SW, h: SW });
+  const BTN_DONE = { x: 70, y: 568, w: 220, h: 48 };
+  const BTN_DEFAULT = { x: 248, y: 16, w: 96, h: 30 };
   const inRect = (p, r) => p.x >= r.x && p.x <= r.x + r.w && p.y >= r.y && p.y <= r.y + r.h;
 
   function button(g, api, r, label, color, hot) {
@@ -54,7 +91,7 @@
   function match(api, opts) {
     const m = {
       mode: 'medium', cpu: true, turn: 0, first: 0, result: null, rec: null,
-      thinkT: 0, endT: 0, hot: null, winText: '', winColor: '#fff', confirmT: 0, clearedT: 0,
+      thinkT: 0, endT: 0, hot: null, winText: '', winColor: '#fff', confirmT: 0, clearedT: 0, picking: false,
       names: ['YOU', 'CPU'],
     };
 
@@ -101,6 +138,39 @@
 
     /** Call every update. Returns true while the match itself is busy
         (CPU thinking or round over), so the game should skip human input. */
+    const set = colorSets[opts.id] || { arr: opts.colors, defaults: opts.colors.slice() };
+    if (!colorSets[opts.id]) colorSets[opts.id] = set;
+
+    /** Give player `who` color c; if the other player has it, they swap. */
+    m.setColor = function (who, c) {
+      const arr = set.arr;
+      if (arr[who] === c) return;
+      if (arr[1 - who] === c) arr[1 - who] = arr[who];
+      arr[who] = c;
+      CG.store.set('colors.' + opts.id, [arr[0], arr[1]]);
+    };
+
+    function updatePicker(p) {
+      if (p.type === 'mouse' && p.moved) {
+        m.hot = inRect(p, BTN_DONE) ? 'done' : inRect(p, BTN_DEFAULT) ? 'default' : null;
+      }
+      if (p.justDown) {
+        for (let who = 0; who < 2; who++) {
+          for (let i = 0; i < PALETTE.length; i++) {
+            if (inRect(p, swatchRect(who, i))) { m.setColor(who, PALETTE[i]); api.sfx('blip'); return; }
+          }
+        }
+        if (inRect(p, BTN_DEFAULT)) {
+          set.arr[0] = set.defaults[0]; set.arr[1] = set.defaults[1];
+          CG.store.set('colors.' + opts.id, null);
+          api.sfx('blip');
+          return;
+        }
+        if (inRect(p, BTN_DONE)) { m.picking = false; m.hot = null; api.sfx('start'); return; }
+      }
+      if (api.input.hit('KeyC', 'Enter', 'Space')) { m.picking = false; m.hot = null; api.sfx('start'); }
+    }
+
     m.clearRecord = function () {
       m.rec = { a: 0, b: 0, d: 0 };
       CG.store.set(recKey(opts.id, m.mode), m.rec);
@@ -108,8 +178,14 @@
 
     m.update = function (dt) {
       const p = api.input.pointer;
+      if (m.picking) { updatePicker(p); return true; } // the game waits while colors are chosen
+      if ((p.justDown && inRect(p, BTN_COLOR)) || api.input.hit('KeyC')) {
+        m.picking = true; m.hot = null; m.confirmT = 0;
+        api.sfx('blip');
+        return true;
+      }
       if (p.type === 'mouse' && p.moved) {
-        m.hot = inRect(p, BTN_CLEAR) ? 'clear'
+        m.hot = inRect(p, BTN_CLEAR) ? 'clear' : inRect(p, BTN_COLOR) ? 'color'
           : m.result && inRect(p, BTN_AGAIN) ? 'again' : m.result && inRect(p, BTN_MODES) ? 'modes' : null;
       }
       // RESET: first press asks "SURE?", a second press within a few seconds clears the record
@@ -159,6 +235,15 @@
       g.fillRect(r.x, r.y, r.w, 2); g.fillRect(r.x, r.y + r.h - 2, r.w, 2);
       g.fillRect(r.x, r.y, 2, r.h); g.fillRect(r.x + r.w - 2, r.y, 2, r.h);
       T(g, m.clearedT > 0 ? 'DONE' : sure ? 'SURE?' : 'RESET', r.x + r.w / 2, r.y + 8, 1.5, sure ? '#fff' : col, 'center');
+      // COLORS button (top left): a little two-tone swatch plus the label
+      const c = BTN_COLOR, chot = m.hot === 'color', ccol = chot ? '#cfd3ff' : '#4a4e78';
+      g.fillStyle = '#0d0d1c'; g.fillRect(c.x, c.y, c.w, c.h);
+      g.fillStyle = ccol;
+      g.fillRect(c.x, c.y, c.w, 2); g.fillRect(c.x, c.y + c.h - 2, c.w, 2);
+      g.fillRect(c.x, c.y, 2, c.h); g.fillRect(c.x + c.w - 2, c.y, 2, c.h);
+      g.fillStyle = set.arr[0]; g.fillRect(c.x + 7, c.y + 7, 6, 12);
+      g.fillStyle = set.arr[1]; g.fillRect(c.x + 13, c.y + 7, 6, 12);
+      T(g, 'COLORS', c.x + 53, c.y + 8, 1.5, chot ? '#fff' : '#7d81a8', 'center');
       // two player panels
       [0, 1].forEach((who) => {
         const x = who === 0 ? 10 : W / 2 + 5, w = W / 2 - 15, y = 32, h = 54;
@@ -175,6 +260,41 @@
     };
 
     m.drawFooter = function (g) {
+      drawFooterBody(g);
+      if (m.picking) drawPicker(g);
+    };
+
+    function drawPicker(g) {
+      const T = api.text;
+      g.fillStyle = 'rgba(6,6,14,0.96)';
+      g.fillRect(0, 0, W, 640);
+      T(g, 'PIECE COLORS', 16, 22, 3, '#fff');
+      button(g, api, BTN_DEFAULT, 'DEFAULT', '#7d81a8', m.hot === 'default');
+      [0, 1].forEach((who) => {
+        const top = panelTop(who), mine = set.arr[who], theirs = set.arr[1 - who];
+        // preview piece + name
+        g.fillStyle = '#0d0d1c'; g.fillRect(SX, top, W - 2 * SX, 62);
+        g.fillStyle = mine; g.fillRect(SX, top, 4, 62);
+        opts.drawPiece(g, who, SX + 40, top + 31, 20);
+        const name = m.cpu ? (who === 0 ? 'YOU' : 'CPU') : 'PLAYER ' + (who + 1);
+        T(g, name, SX + 76, top + 12, 2, '#fff');
+        T(g, PALETTE_NAMES[PALETTE.indexOf(mine)] || 'CUSTOM', SX + 76, top + 38, 1.5, mine);
+        PALETTE.forEach((col, i) => {
+          const r = swatchRect(who, i);
+          if (col === mine) { g.fillStyle = '#fff'; g.fillRect(r.x - 4, r.y - 4, r.w + 8, r.h + 8); g.fillStyle = '#06060e'; g.fillRect(r.x - 1, r.y - 1, r.w + 2, r.h + 2); }
+          g.fillStyle = col; g.fillRect(r.x + 2, r.y + 2, r.w - 4, r.h - 4);
+          if (col === theirs) {
+            // the other player's color: tapping it swaps colors
+            g.fillStyle = 'rgba(6,6,14,0.7)'; g.fillRect(r.x + 2, r.y + 2, r.w - 4, r.h - 4);
+            T(g, m.cpu ? (who === 0 ? 'CPU' : 'YOU') : 'P' + (2 - who), r.x + r.w / 2, r.y + r.h / 2 - 5, 1.5, col, 'center');
+          }
+        });
+      });
+      T(g, 'TAP A TAKEN COLOR TO SWAP', W / 2, 546, 1.5, '#4a4e78', 'center');
+      button(g, api, BTN_DONE, 'DONE', '#5ee35e', m.hot === 'done' || api.input.pointer.type !== 'mouse');
+    }
+
+    function drawFooterBody(g) {
       const T = api.text, y = 548;
       if (m.result) {
         T(g, m.winText, W / 2, y - 6, 3, m.winColor, 'center');
@@ -192,7 +312,7 @@
       const extra = opts.statusText && opts.statusText();
       if (extra) T(g, extra, W / 2, y + 28, 2, '#7d81a8', 'center');
       T(g, 'DRAWS ' + m.rec.d, W / 2, 616, 1.5, '#4a4e78', 'center');
-    };
+    }
 
     return m;
   }
@@ -213,5 +333,5 @@
   }
 
   window.CG = window.CG || {};
-  CG.boardkit = { MODES, match, cardStat, inRect, button, deepen, TIMEOUT, BTN_CLEAR };
+  CG.boardkit = { MODES, match, cardStat, inRect, button, deepen, TIMEOUT, BTN_CLEAR, BTN_COLOR, PALETTE, colors, shade };
 })();
