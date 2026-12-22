@@ -661,6 +661,34 @@
     ]],
   ];
 
+  // The final showdown with Baron Drizzle (replaces the goal of the very last level).
+  // The arena is exactly one screen wide (cols 2-13); the flag appears when he's beaten.
+  const BOSS_ARENA = [
+    '..............##',
+    '..............##',
+    '..............##',
+    '..............##',
+    '..............##',
+    '....==....==..##',
+    '..............##',
+    '..............##',
+    '..............##',
+    '............F.##',
+    '################',
+    '################',
+    '################',
+  ];
+
+  // one line of story for each world, shown when a level starts
+  const WORLD_STORY = [
+    "THE BARON'S SLIMES GUARD THE FIRST GEMS.",
+    'SOME GEMS BOUNCED DEEP UNDERGROUND.',
+    'HE HID GEMS IN THE VOLCANO TO MELT THEM!',
+    'HE FROZE THE MOUNTAIN PATH. CAREFUL!',
+    "YOU'VE REACHED THE BARON'S CLOUD HOME.",
+    'HE FLED TO THE MOON. CHASE HIM DOWN!',
+  ];
+
   const WORLDS = [
     { name: 'GREEN MEADOW', pool: MEADOW, sky: ['#5fb4ff', '#bfe6ff'], hills: ['#5cc46a', '#3e9a52'], ground: '#8a5a2b', top: '#5ee35e', dark: '#5e3b1a', slime: '#ff4fa3', sun: 'rgba(255,255,255,0.5)', cloud: 'rgba(255,255,255,0.75)' },
     { name: 'CRYSTAL CAVES', pool: MEADOW.slice(0, 4).concat(CAVES), sky: ['#140c2a', '#2a1a4a'], hills: ['#2a1d52', '#3a2a6a'], ground: '#4a4a6a', top: '#a77bff', dark: '#2c2c44', slime: '#ffd23f', cave: true },
@@ -701,7 +729,10 @@
       mid.push(pool[idx][1]);
     }
     const half = Math.ceil(mid.length / 2);
-    const parts = [START].concat(mid.slice(0, half), [CHECK], mid.slice(half), [GOAL]).map(pad);
+    const finale = n === WORLDS.length * LEVELS_PER_WORLD - 1;
+    const chunks = [START].concat(mid.slice(0, half), [CHECK], mid.slice(half), [finale ? BOSS_ARENA : GOAL]);
+    const arenaCol = finale ? chunks.slice(0, -1).reduce((a, c) => a + c[0].length, 0) : -1;
+    const parts = chunks.map(pad);
     const rows = [];
     for (let r = 0; r < ROWS; r++) rows.push(parts.map((p) => p[r]).join('').split(''));
     // caves get a rocky ceiling
@@ -724,7 +755,7 @@
         rows[r][c] = 'g';
       }
     }
-    return { rows, world, w, k, n };
+    return { rows, world, w, k, n, arenaCol };
   }
 
   // ---------------------------------------------------------------- tiles
@@ -873,7 +904,7 @@
     id: 'pixel-peaks',
     title: 'Pixel Peaks',
     category: 'adventure',
-    tagline: 'Pick a hero and run, jump and stomp through 6 worlds and 24 levels!',
+    tagline: 'Rescue the Starlight Gems from Baron Drizzle! 8 heroes, 6 worlds, 24 levels.',
     color: '#ff8c42',
     cardStat() {
       const s = CG.store.get('peaks.save', null);
@@ -906,6 +937,7 @@
       let save, scene, mapSel, lvl, tiles, player, cam, objs, plats, parts, coins, gemsGot, hearts, maxHearts;
       let checkpoint, t, levelT, deaths, stomps, clear, bumps, crumbles, introT, shakeT, msg, msgT, mapT, hurtT;
       let mapPage = 0, pickSel = 0, pickFrom = 'map', flakes = [];
+      let boss = null, drops = [], bolt = null, bossBonus = 0, story = null;
       const hero = () => HEROES.find((h) => h.id === save.hero) || HEROES[0];
 
       function loadSave() {
@@ -922,7 +954,8 @@
         mapPage = Math.floor(mapSel / PER_PAGE);
         parts = [];
         // first time: choose a hero
-        if (!save.hero) openPick('map');
+        if (!save.introSeen) openStory('intro');
+        else if (!save.hero) openPick('map');
       }
       function openPick(from) {
         scene = 'pick'; pickFrom = from; mapT = 0;
@@ -947,7 +980,7 @@
           else if (ch === 'o') objs.push({ k: 'coin', x: x + 6, y: y + 4, w: 12, h: 16 }), row[c] = '.';
           else if (ch === 'g') objs.push({ k: 'gem', x: x + 4, y: y + 4, w: 16, h: 16 }), row[c] = '.';
           else if (ch === 'C') objs.push({ k: 'check', x: x + 4, y: y - T, w: 16, h: T * 2, on: false }), row[c] = '.';
-          else if (ch === 'F') objs.push({ k: 'flag', x: x + 6, y: y - T * 3, w: 12, h: T * 4 }), row[c] = '.';
+          else if (ch === 'F') objs.push({ k: 'flag', x: x + 6, y: y - T * 3, w: 12, h: T * 4, hidden: lvl.arenaCol >= 0 }), row[c] = '.';
         }));
         const hz = hero();
         player = { x: px, y: py, w: 16, h: 22, vx: 0, vy: 0, ground: false, coyote: 0, buf: 0, face: 1, inv: 0, squash: 0, ride: null,
@@ -956,8 +989,9 @@
         for (let i = 0; i < 50; i++) flakes.push({ x: rand(0, W), y: rand(0, VIEW_H), s: rand(20, 50), z: rand(1, 3) });
         checkpoint = { x: px, y: py };
         cam = { x: 0, y: ROWS * T - VH };
+        boss = null; drops = []; bolt = null; bossBonus = 0;
         coins = 0; gemsGot = 0; maxHearts = hz.hearts || 3; hearts = maxHearts; deaths = 0; stomps = 0; levelT = 0;
-        clear = null; introT = 1.8; shakeT = 0; msg = ''; msgT = 0; hurtT = 0;
+        clear = null; introT = 2.6; shakeT = 0; msg = ''; msgT = 0; hurtT = 0;
         scene = 'play';
         api.sfx('start');
       }
@@ -989,6 +1023,7 @@
         hearts = maxHearts;
         player.x = checkpoint.x; player.y = checkpoint.y; player.vx = player.vy = 0; player.inv = 1.2;
         shakeT = 0.3;
+        drops = []; bolt = null;
       }
 
       function bump(c, r) {
@@ -1022,7 +1057,7 @@
 
       function finishLevel() {
         const secs = Math.floor(levelT);
-        const score = coins * 10 + gemsGot * 200 + stomps * 50 + Math.max(0, 240 - secs) * 5;
+        const score = coins * 10 + gemsGot * 200 + stomps * 50 + Math.max(0, 240 - secs) * 5 + bossBonus;
         const n = lvl.n;
         const firstTime = !save.cleared[n];
         save.cleared[n] = true;
@@ -1061,6 +1096,7 @@
         }
         if (scene === 'map') return updateMap(dt);
         if (scene === 'pick') return updatePick(dt);
+        if (scene === 'story') return updateStory(dt);
         if (clear) return updateClear(dt);
 
         const p = input.pointer;
@@ -1135,6 +1171,7 @@
         const hit = (o) => pr.x < o.x + o.w && pr.x + pr.w > o.x && pr.y < o.y + o.h && pr.y + pr.h > o.y;
         for (let i = objs.length - 1; i >= 0; i--) {
           const o = objs[i];
+          if (o.hidden) continue;
           if (o.dead) { o.deadT -= dt; if (o.flip) { o.y += 200 * dt; } if (o.deadT <= 0) objs.splice(i, 1); continue; }
           if (o.k === 'slime' || o.k === 'hog') {
             // walk, turn at walls and ledges
@@ -1170,9 +1207,11 @@
           } else hurt();
         }
 
-        // camera: lead a little in the facing direction
+        if (lvl.arenaCol >= 0) { updateBoss(dt); if (clear) return; }
+
+        // camera: lead a little in the facing direction (locked on the arena in the boss fight)
         const lw = tiles[0].length * T;
-        const target = clamp(player.x + 8 - VW / 2 + player.face * 24, 0, Math.max(0, lw - VW));
+        const target = boss ? (lvl.arenaCol + 2) * T : clamp(player.x + 8 - VW / 2 + player.face * 24, 0, Math.max(0, lw - VW));
         cam.x += (target - cam.x) * Math.min(1, dt * 6);
         const ty = clamp(player.y - VH * 0.4, 0, ROWS * T - VH);
         cam.y += (ty - cam.y) * Math.min(1, dt * 4);
@@ -1184,7 +1223,8 @@
         const p = input.pointer;
         const next = lvl.n + 1 < LEVEL_COUNT;
         if ((p.justDown && inR(p, BTN_NEXT) && next) || (input.hit('Space', 'Enter') && next)) { startLevel(lvl.n + 1); return; }
-        if ((p.justDown && inR(p, next ? BTN_TOMAP : BTN_NEXT)) || input.hit('KeyM', 'Escape') || (!next && input.hit('Space', 'Enter'))) {
+        if (!next && ((p.justDown && inR(p, BTN_NEXT)) || input.hit('Space', 'Enter'))) { openStory('ending'); return; }
+        if ((p.justDown && inR(p, next ? BTN_TOMAP : BTN_NEXT)) || input.hit('KeyM', 'Escape')) {
           scene = 'map'; mapSel = Math.min(LEVEL_COUNT - 1, lvl.n + (next ? 1 : 0)); api.sfx('blip');
         }
       }
@@ -1196,6 +1236,8 @@
         const xs = w % 2 ? [292, 212, 132, 52] : [68, 148, 228, 308]; // the path snakes back and forth
         return { x: xs[k], y: 192 + w * 136 + (k % 2 ? 18 : -6) };
       };
+      const STORY_BTN = { x: 8, y: 48, w: 60, h: 26 };
+      const totalGems = () => save.gems.reduce((a, b) => a + (b || 0), 0);
       const PG_L = { x: 10, y: 546, w: 70, h: 44 }, PG_R = { x: W - 80, y: 546, w: 70, h: 44 }, HERO_BTN = { x: 96, y: 540, w: 168, h: 56 };
       function updateMap(dt) {
         mapT += dt;
@@ -1208,6 +1250,7 @@
           if (inR(p, PG_L) && mapPage > 0) { mapPage--; api.sfx('blip'); return; }
           if (inR(p, PG_R) && mapPage + 1 < PAGES) { mapPage++; api.sfx('blip'); return; }
           if (inR(p, HERO_BTN)) { openPick('map'); api.sfx('blip'); return; }
+          if (inR(p, STORY_BTN)) { openStory('intro'); api.sfx('blip'); return; }
           for (let n = mapPage * PER_PAGE; n < Math.min(LEVEL_COUNT, (mapPage + 1) * PER_PAGE); n++) {
             const q = node(n);
             if (Math.hypot(p.x - q.x, p.y - q.y) < 30) {
@@ -1217,6 +1260,329 @@
           }
         }
         if (input.hit('Space', 'Enter') && unlocked(mapSel)) startLevel(mapSel);
+      }
+
+      // ------------------------------------------------------------ boss: Baron Drizzle
+      // He floats high, drops rain and calls down lightning (watch for the
+      // flashing warning). Then he gets tired and sinks low: stomp him! 3 hits.
+      const groundY = () => (ROWS - 3) * T;
+      function updateBoss(dt) {
+        const ax = (lvl.arenaCol + 2) * T, aw = 12 * T;
+        if (!boss) {
+          if (player.x < ax + T) return;
+          // shut the door behind you
+          for (let r = ROWS - 13; r < ROWS - 3; r++) tiles[r][lvl.arenaCol + 1] = '#';
+          puff(ax - 12, groundY() - 60, '#cfd3ff', 16, 120);
+          checkpoint = { x: ax + T * 1.5, y: groundY() - 22 };
+          boss = { x: ax + aw / 2, y: groundY() - 330, hp: 3, state: 'enter', t: 0, dir: 1, rainT: 1, zaps: 0, hitT: 0, ang: 0, s: 1 };
+          msg = 'BARON DRIZZLE!'; msgT = 1.8; shakeT = 0.4;
+          api.sfx('explode');
+          return;
+        }
+        const b = boss, speed = 1 + (3 - b.hp) * 0.35, floatY = groundY() - 196;
+        b.t += dt;
+        if (b.hitT > 0) b.hitT -= dt;
+        // rain drops
+        for (let i = drops.length - 1; i >= 0; i--) {
+          const d = drops[i];
+          d.vy += 500 * dt; d.y += d.vy * dt;
+          if (d.y + 10 >= groundY()) { drops.splice(i, 1); puff(d.x, groundY() - 2, '#7cc8ff', 3, 50); continue; }
+          if (player.inv <= 0 && d.x > player.x - 3 && d.x < player.x + player.w + 3 && d.y + 10 > player.y && d.y < player.y + player.h) { drops.splice(i, 1); hurt(); break; }
+        }
+        if (bolt) {
+          bolt.t += dt;
+          if (bolt.t > 0.9 && !bolt.hit) { bolt.hit = true; api.sfx('explode'); shakeT = 0.25; puff(bolt.x, groundY() - 4, '#ffd23f', 14, 160); }
+          if (bolt.hit && bolt.t < 1.15 && Math.abs(player.x + player.w / 2 - bolt.x) < 16) hurt(); // (a knockout clears the bolt)
+          if (bolt && bolt.t > 1.2) bolt = null;
+        }
+        const pr = { x: player.x, y: player.y, w: player.w, h: player.h };
+        const box = { x: b.x - 34, y: b.y - 22, w: 68, h: 44 };
+        const touching = pr.x < box.x + box.w && pr.x + pr.w > box.x && pr.y < box.y + box.h && pr.y + pr.h > box.y;
+
+        if (b.state === 'enter') {
+          b.y += (floatY - b.y) * Math.min(1, dt * 2);
+          if (b.t > 1.6) { b.state = 'float'; b.t = 0; }
+        } else if (b.state === 'float') {
+          b.x += b.dir * 70 * speed * dt;
+          if (b.x < ax + 48) { b.x = ax + 48; b.dir = 1; }
+          if (b.x > ax + aw - 48) { b.x = ax + aw - 48; b.dir = -1; }
+          b.y = floatY + Math.sin(b.t * 3) * 10;
+          b.rainT -= dt;
+          if (b.rainT <= 0) {
+            b.rainT = 0.9 / speed;
+            drops.push({ x: b.x + rand(-26, 26), y: b.y + 18, vy: 40 });
+            api.tone({ f: 900, f2: 500, d: 0.05, v: 0.12, type: 'triangle' });
+          }
+          if (b.t > 4.5) { b.state = 'zap'; b.t = 0; b.zaps = 0; }
+        } else if (b.state === 'zap') {
+          b.y = floatY + Math.sin(b.t * 20) * 3;
+          if (!bolt && b.zaps < 4 - b.hp) {
+            bolt = { x: player.x + player.w / 2, t: 0, hit: false };
+            b.zaps++;
+            api.tone({ f: 200, f2: 1200, d: 0.4, v: 0.2, type: 'sawtooth' });
+          }
+          if (!bolt && b.zaps >= 4 - b.hp) { b.state = 'tired'; b.t = 0; msg = 'HE IS TIRED - STOMP HIM!'; msgT = 1.4; }
+        } else if (b.state === 'tired') {
+          b.y += (groundY() - 64 - b.y) * Math.min(1, dt * 3);
+          if (b.t > 4) { b.state = 'float'; b.t = 0; }
+          // stomp!
+          if (touching && player.vy > 0 && player.y + player.h < box.y + 20 && b.hitT <= 0) {
+            b.hp--; b.hitT = 0.8;
+            player.vy = -(player.jumpV || JUMP_V) * 0.9; player.boost = true;
+            api.sfx('hit'); shakeT = 0.3;
+            api.fx.burst(b.x, b.y, { colors: ['#cfd3ff', '#7cc8ff', '#fff'], n: 24, speed: 200 });
+            popup(b.x, b.y - 30, b.hp ? 'OUCH!' : 'NOOO!', '#ffd23f');
+            drops = [];
+            if (b.hp <= 0) { b.state = 'defeat'; b.t = 0; bossBonus = 1500; api.sfx('explode'); }
+            else { b.state = 'float'; b.t = 0; b.rainT = 1; }
+          }
+        } else if (b.state === 'defeat') {
+          b.ang += dt * 10; b.s = Math.max(0.3, 1 - b.t * 0.35); b.y -= 60 * dt;
+          if (Math.random() < dt * 20) puff(b.x + rand(-30, 30), b.y + rand(-20, 20), '#cfd3ff', 2, 80);
+          if (b.t > 2.2) {
+            b.state = 'gone';
+            const flag = objs.find((o) => o.k === 'flag');
+            if (flag) { flag.hidden = false; puff(flag.x + 6, flag.y + 40, '#ffd23f', 24, 160); }
+            msg = 'YOU WON! GRAB THE FLAG!'; msgT = 2.2;
+            api.sfx('level'); api.fx.confetti(80);
+          }
+          return;
+        }
+        if (touching && b.state !== 'tired' && b.state !== 'gone') hurt();
+      }
+
+      function drawBoss(g) {
+        const b = boss;
+        if (bolt) {
+          if (!bolt.hit) { // warning: a flashing column
+            if (Math.floor(bolt.t * 10) % 2) { g.fillStyle = 'rgba(255,210,63,0.25)'; g.fillRect(bolt.x - 14, b.y, 28, groundY() - b.y); }
+            g.fillStyle = '#ffd23f'; g.fillRect(bolt.x - 10, groundY() - 4, 20, 4);
+          } else { // zap!
+            g.fillStyle = '#fff6a0';
+            let x = bolt.x, y = b.y + 20;
+            while (y < groundY()) { const nx = bolt.x + rand(-10, 10), ny = Math.min(groundY(), y + 26); g.beginPath(); g.moveTo(x - 4, y); g.lineTo(nx - 4, ny); g.lineTo(nx + 4, ny); g.lineTo(x + 4, y); g.fill(); x = nx; y = ny; }
+          }
+        }
+        g.fillStyle = '#7cc8ff';
+        drops.forEach((d) => { g.fillRect(d.x - 2, d.y + 3, 4, 7); g.fillRect(d.x - 1, d.y, 2, 3); });
+        if (b.state === 'gone') return;
+        g.save(); g.translate(b.x, b.y); g.rotate(b.state === 'defeat' ? b.ang : 0); g.scale(b.s, b.s);
+        const flash = b.hitT > 0 && Math.floor(b.hitT * 16) % 2;
+        const dark = flash ? '#ffffff' : b.state === 'tired' ? '#7a7e9a' : '#4a4e6a', light = flash ? '#ffffff' : '#6a6e8a';
+        // fluffy storm-cloud body
+        g.fillStyle = dark;
+        [[-22, 4, 18], [0, -4, 24], [22, 4, 18], [-10, 10, 16], [12, 10, 16]].forEach(([x, y, r]) => { g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); });
+        g.fillStyle = light; g.beginPath(); g.arc(-4, -14, 12, 0, Math.PI * 2); g.fill();
+        // top hat
+        g.fillStyle = '#1a1a2a'; g.fillRect(-14, -46, 28, 22); g.fillRect(-20, -26, 40, 5);
+        g.fillStyle = '#ff4d6d'; g.fillRect(-14, -32, 28, 4);
+        // face
+        const tired = b.state === 'tired';
+        g.fillStyle = '#fff';
+        g.fillRect(-16, -6, 11, 10); g.fillRect(5, -6, 11, 10);
+        g.fillStyle = '#1a1a2a';
+        if (tired) { // dizzy x eyes
+          g.fillRect(-14, -4, 3, 3); g.fillRect(-9, 1, 3, 3); g.fillRect(-9, -4, 3, 3); g.fillRect(-14, 1, 3, 3);
+          g.fillRect(7, -4, 3, 3); g.fillRect(12, 1, 3, 3); g.fillRect(12, -4, 3, 3); g.fillRect(7, 1, 3, 3);
+        } else {
+          const look = clamp((player.x - b.x) / 60, -1, 1) * 2;
+          g.fillRect(-12 + look, -3, 4, 5); g.fillRect(9 + look, -3, 4, 5);
+          // angry eyebrows
+          g.fillRect(-18, -10, 6, 3); g.fillRect(-13, -8, 6, 3); g.fillRect(12, -10, 6, 3); g.fillRect(7, -8, 6, 3);
+        }
+        // monocle (he is a Baron, after all)
+        g.strokeStyle = '#ffd23f'; g.lineWidth = 2; g.beginPath(); g.arc(10.5, -1, 8, 0, Math.PI * 2); g.stroke();
+        g.fillRect(17, 6, 2, 10);
+        // mouth: a frown, or a wobbly one when tired
+        g.fillStyle = '#1a1a2a';
+        if (tired) g.fillRect(-6, 12, 12, 3); else { g.fillRect(-7, 14, 14, 3); g.fillRect(-9, 16, 3, 3); g.fillRect(6, 16, 3, 3); }
+        g.restore();
+        if (tired) { // stars spin round his hat
+          for (let i = 0; i < 3; i++) {
+            const a = (t || 0) * 4 + i * 2.1;
+            api.text(g, '*', b.x + Math.cos(a) * 30, b.y - 52 + Math.sin(a) * 6, 1.5, '#ffd23f', 'center');
+          }
+        }
+      }
+
+      function drawBossBar(g) {
+        const y = VIEW_Y + VIEW_H - 26;
+        g.fillStyle = 'rgba(0,0,0,0.55)'; g.fillRect(60, y, 240, 22);
+        api.text(g, 'BARON DRIZZLE', 70, y + 7, 1.5, '#cfd3ff');
+        for (let i = 0; i < 3; i++) api.text(g, '@', 246 + i * 16, y + 5, 2, i < boss.hp ? '#7cc8ff' : '#2a2a48');
+      }
+
+      // ------------------------------------------------------------ story
+      function drawLantern(g, x, y, s, lit) {
+        lit = clamp(lit, 0, 1);
+        if (lit > 0) {
+          const rg = g.createRadialGradient(x, y, 4, x, y, 70 * s);
+          rg.addColorStop(0, 'rgba(255,240,150,' + (0.65 * lit) + ')'); rg.addColorStop(1, 'rgba(255,240,150,0)');
+          g.fillStyle = rg; g.beginPath(); g.arc(x, y, 70 * s, 0, Math.PI * 2); g.fill();
+        }
+        g.fillStyle = '#8a6a2a'; g.fillRect(x - 1 * s, y - 34 * s, 2 * s, 12 * s);
+        g.fillStyle = '#c8941a'; g.fillRect(x - 12 * s, y - 24 * s, 24 * s, 6 * s); g.fillRect(x - 15 * s, y + 18 * s, 30 * s, 6 * s);
+        const glass = lit <= 0 ? '#2a2a48' : 'rgb(' + Math.round(42 + 213 * lit) + ',' + Math.round(42 + 204 * lit) + ',' + Math.round(72 + 120 * lit) + ')';
+        g.fillStyle = glass; g.fillRect(x - 11 * s, y - 18 * s, 22 * s, 36 * s);
+        g.fillStyle = '#c8941a'; g.fillRect(x - 13 * s, y - 18 * s, 3 * s, 36 * s); g.fillRect(x + 10 * s, y - 18 * s, 3 * s, 36 * s); g.fillRect(x - 1 * s, y - 18 * s, 2 * s, 36 * s);
+        // a star glows in the middle
+        if (lit > 0) { g.fillStyle = '#ffffff'; g.globalAlpha = lit; g.fillRect(x - 6 * s, y - 2 * s, 12 * s, 4 * s); g.fillRect(x - 2 * s, y - 6 * s, 4 * s, 12 * s); g.globalAlpha = 1; }
+      }
+
+      function drawDrizzleSmall(g, x, y, s, sad) {
+        g.save(); g.translate(x, y); g.scale(s, s);
+        g.fillStyle = '#4a4e6a';
+        [[-22, 4, 18], [0, -4, 24], [22, 4, 18]].forEach(([cx, cy, r]) => { g.beginPath(); g.arc(cx, cy, r, 0, Math.PI * 2); g.fill(); });
+        g.fillStyle = '#1a1a2a'; g.fillRect(-14, -46, 28, 22); g.fillRect(-20, -26, 40, 5);
+        g.fillStyle = '#fff'; g.fillRect(-16, -6, 11, 10); g.fillRect(5, -6, 11, 10);
+        g.fillStyle = '#1a1a2a'; g.fillRect(-12, -3, 4, 5); g.fillRect(9, -3, 4, 5);
+        if (sad) { g.fillRect(-7, 16, 14, 3); g.fillRect(-9, 13, 3, 3); g.fillRect(6, 13, 3, 3); g.fillStyle = '#7cc8ff'; g.fillRect(-14, 6, 3, 6); }
+        else { g.fillRect(-18, -10, 6, 3); g.fillRect(-13, -8, 6, 3); g.fillRect(12, -10, 6, 3); g.fillRect(7, -8, 6, 3); g.fillRect(-8, 12, 16, 3); g.fillRect(-10, 9, 3, 3); g.fillRect(7, 9, 3, 3); }
+        g.restore();
+      }
+
+      const STORIES = {
+        intro: [
+          { text: 'HIGH ABOVE THE PEAKS FLOATS THE STAR LANTERN.', art: 'lantern' },
+          { text: 'EVERY NIGHT ITS LIGHT GUIDES THE ANIMALS OF THE VALLEY SAFELY HOME.', art: 'animals' },
+          { text: 'BUT GRUMPY BARON DRIZZLE HATES THE LIGHT. HE WANTS IT GLOOMY ALL THE TIME!', art: 'baron' },
+          { text: 'CRASH! HE BROKE THE LANTERN, AND ITS 72 STARLIGHT GEMS SCATTERED ACROSS SIX WORLDS.', art: 'crash' },
+          { text: 'NOW ONE BRAVE HERO MUST FIND THE GEMS, STOP THE BARON AND LIGHT THE SKY AGAIN!', art: 'hero' },
+        ],
+        ending: [
+          { text: 'BARON DRIZZLE FLOATS AWAY, ALL RAINED OUT. MAYBE HE JUST NEEDED A NAP.', art: 'sadbaron' },
+          { text: 'THE STARLIGHT GEMS FLY HOME TO THE LANTERN...', art: 'return' },
+          { text: 'THE STAR LANTERN SHINES AGAIN! THE WHOLE VALLEY CHEERS. THANK YOU, HERO!', art: 'party' },
+          { text: '', art: 'final' },
+        ],
+      };
+
+      function openStory(kind) {
+        const pages = STORIES[kind].slice();
+        if (kind === 'ending') {
+          const got = totalGems(), all = LEVEL_COUNT * 3;
+          pages[pages.length - 1] = got >= all
+            ? { text: 'PERFECT! YOU FOUND ALL ' + all + ' GEMS. THE LANTERN SHINES BRIGHTER THAN EVER!', art: 'perfect' }
+            : { text: 'YOU FOUND ' + got + ' OF ' + all + ' GEMS. FIND THEM ALL FOR A SECRET ENDING!', art: 'final' };
+        }
+        story = { kind, pages, i: 0, t: 0 };
+        scene = 'story'; parts = [];
+        if (kind === 'ending') { api.sfx('win'); }
+      }
+      const SKIP_BTN = { x: W - 70, y: 10, w: 62, h: 28 };
+      function storyDone() {
+        if (story.kind === 'intro') { save.introSeen = true; CG.store.set('peaks.save', save); }
+        if (story.kind === 'intro' && !save.hero) openPick('map');
+        else { scene = 'map'; mapT = 0; mapPage = Math.floor(mapSel / PER_PAGE); }
+        story = null;
+      }
+      function updateStory(dt) {
+        story.t += dt;
+        const p = input.pointer, page = story.pages[story.i];
+        if (p.justDown && inR(p, SKIP_BTN)) { storyDone(); api.sfx('blip'); return; }
+        if (story.t > 0.25 && (p.justDown || input.hit('Space', 'Enter'))) {
+          if (story.t * 40 < page.text.length) { story.t = page.text.length / 40 + 0.3; return; } // finish the typing first
+          story.i++; story.t = 0;
+          api.sfx('blip');
+          if (story.i >= story.pages.length) { storyDone(); return; }
+          const art = story.pages[story.i].art;
+          if (art === 'crash') { api.sfx('explode'); api.fx.flash('#ffffff', 0.4); api.shake(6, 0.4); }
+          if (art === 'party' || art === 'perfect') { api.fx.confetti(art === 'perfect' ? 140 : 90); api.sfx('level'); }
+        }
+        if (input.hit('Escape', 'KeyM')) storyDone();
+      }
+      function wrap(text, n) {
+        const out = []; let line = '';
+        text.split(' ').forEach((w) => { if ((line + ' ' + w).trim().length > n) { out.push(line); line = w; } else line = (line + ' ' + w).trim(); });
+        if (line) out.push(line);
+        return out;
+      }
+      function drawStory(g, state) {
+        const page = story.pages[story.i], tt = story.t, art = page.art;
+        // night sky (it gets brighter in the happy ending)
+        const happy = ['return', 'party', 'perfect', 'final'].includes(art);
+        const grd = g.createLinearGradient(0, 0, 0, 460);
+        grd.addColorStop(0, happy ? '#1a2a6a' : '#0a0a24'); grd.addColorStop(1, happy ? '#ff9fd2' : '#2a1a4a');
+        g.fillStyle = grd; g.fillRect(0, 0, W, 460);
+        for (let i = 0; i < 50; i++) { g.fillStyle = (i + Math.floor(tt * 3)) % 9 ? 'rgba(255,255,255,0.5)' : '#fff'; g.fillRect((i * 97) % W, (i * 53) % 300, 2, 2); }
+        // mountains
+        g.fillStyle = '#2a1d52'; g.beginPath(); g.moveTo(0, 460);
+        [[0, 360], [70, 280], [140, 350], [200, 260], [270, 340], [330, 290], [360, 320], [360, 460]].forEach(([x, y]) => g.lineTo(x, y)); g.fill();
+        g.fillStyle = '#3e9a52'; g.fillRect(0, 410, W, 50);
+        g.fillStyle = '#5ee35e'; g.fillRect(0, 410, W, 4);
+        const hz = hero();
+        const LX = W / 2, LY = 140;
+        if (art === 'lantern') {
+          // light rays turning slowly
+          g.save(); g.translate(LX, LY); g.rotate(tt * 0.3); g.fillStyle = 'rgba(255,240,150,0.12)';
+          for (let i = 0; i < 8; i++) { g.rotate(Math.PI / 4); g.beginPath(); g.moveTo(0, 0); g.lineTo(-14, -200); g.lineTo(14, -200); g.fill(); }
+          g.restore();
+          drawLantern(g, LX, LY, 2, 1);
+        } else if (art === 'animals') {
+          drawLantern(g, LX, LY, 1.6, 1);
+          HEROES.forEach((h, i) => {
+            const x = 16 + i * 42, hop = Math.abs(Math.sin(tt * 4 + i)) * 6;
+            g.drawImage(api.sprite(heroFrame(h, Math.floor(tt * 8 + i) % 2 ? 'run1' : 'run2'), h.pal, 2), x, 386 - hop);
+          });
+        } else if (art === 'baron') {
+          drawLantern(g, LX - 40, LY, 1.6, 1);
+          const bx = W + 60 - Math.min(1, tt / 1.5) * 150;
+          drawDrizzleSmall(g, bx, LY + 10, 1.4, false);
+          g.fillStyle = '#7cc8ff';
+          for (let i = 0; i < 10; i++) g.fillRect(bx - 30 + (i * 7) % 60, LY + 50 + ((tt * 200 + i * 37) % 200), 2, 6);
+        } else if (art === 'crash') {
+          drawLantern(g, LX, LY, 1.6, 0);
+          // gems fly out in every direction
+          for (let i = 0; i < 24; i++) {
+            const a = i / 24 * Math.PI * 2, d = Math.min(1, tt / 1.2) * (120 + (i % 3) * 40);
+            const x = LX + Math.cos(a) * d, y = LY + Math.sin(a) * d * 0.8 + tt * tt * 40;
+            g.fillStyle = '#4ef0ff'; g.beginPath(); g.moveTo(x, y - 6); g.lineTo(x + 5, y); g.lineTo(x, y + 6); g.lineTo(x - 5, y); g.fill();
+          }
+          drawDrizzleSmall(g, W - 70, LY - 30, 1.1, false);
+          if (tt < 0.3) { g.fillStyle = 'rgba(255,255,255,' + (1 - tt / 0.3) + ')'; g.fillRect(0, 0, W, 460); }
+        } else if (art === 'hero') {
+          drawLantern(g, LX, LY - 20, 1.2, 0);
+          g.drawImage(api.sprite(heroFrame(hz, Math.floor(tt * 6) % 2 ? 'run1' : 'idle'), hz.pal, 5), LX - 30, 410 - 60 - Math.abs(Math.sin(tt * 4)) * 10);
+          for (let i = 0; i < 6; i++) { const a = tt * 1.5 + i; g.fillStyle = '#4ef0ff'; g.fillRect(LX + Math.cos(a) * 90 - 3, 300 + Math.sin(a) * 30, 6, 6); }
+        } else if (art === 'sadbaron') {
+          drawDrizzleSmall(g, LX + tt * 30, LY + 40 - tt * 12, 1, true);
+          g.drawImage(api.sprite(heroFrame(hz, 'idle'), hz.pal, 4), 60, 410 - 48);
+        } else if (art === 'return') {
+          const k = Math.min(1, tt / 2.5);
+          for (let i = 0; i < 24; i++) {
+            const a = i / 24 * Math.PI * 2, d = (1 - k) * (150 + (i % 3) * 30);
+            const x = LX + Math.cos(a) * d, y = LY + Math.sin(a) * d * 0.8;
+            g.fillStyle = '#4ef0ff'; g.beginPath(); g.moveTo(x, y - 6); g.lineTo(x + 5, y); g.lineTo(x, y + 6); g.lineTo(x - 5, y); g.fill();
+          }
+          drawLantern(g, LX, LY, 1.8, k);
+        } else {
+          // party / perfect / final: the lantern shines, everyone jumps for joy
+          const perfect = art === 'perfect';
+          if (perfect) { // rainbow
+            ['#ff4d6d', '#ff8c42', '#ffd23f', '#5ee35e', '#4ecbff', '#a77bff'].forEach((c, i) => {
+              g.strokeStyle = c; g.lineWidth = 8; g.beginPath(); g.arc(LX, 420, 230 - i * 8, Math.PI, 0); g.stroke();
+            });
+          }
+          g.save(); g.translate(LX, LY); g.rotate(tt * 0.4); g.fillStyle = perfect ? 'rgba(255,215,80,0.22)' : 'rgba(255,240,150,0.14)';
+          for (let i = 0; i < 10; i++) { g.rotate(Math.PI / 5); g.beginPath(); g.moveTo(0, 0); g.lineTo(-16, -240); g.lineTo(16, -240); g.fill(); }
+          g.restore();
+          drawLantern(g, LX, LY, 2, 1);
+          HEROES.forEach((h, i) => {
+            const x = 16 + i * 42, hop = Math.abs(Math.sin(tt * 5 + i * 0.8)) * 22;
+            g.drawImage(api.sprite(heroFrame(h, hop > 6 ? 'jump' : 'idle'), h.pal, 2), x, 386 - hop);
+          });
+          if (perfect) api.text(g, 'PERFECT!', W / 2, 250, 4, '#ffd23f', 'center');
+        }
+        // story text box with typewriter text
+        g.fillStyle = '#0b0b18'; g.fillRect(0, 460, W, 180);
+        g.fillStyle = '#ffd23f'; g.fillRect(0, 460, W, 3);
+        const shown = page.text.slice(0, Math.floor(tt * 40));
+        wrap(shown, 26).forEach((l, i) => api.text(g, l, 16, 482 + i * 24, 2, '#fff'));
+        if (tt * 40 >= page.text.length && Math.floor(tt * 2) % 2) api.text(g, api.isTouch ? 'TAP' : 'SPACE', W - 16, 612, 1.5, '#ffd23f', 'right');
+        // page dots
+        story.pages.forEach((_, i) => { g.fillStyle = i === story.i ? '#ffd23f' : '#3a3a58'; g.fillRect(16 + i * 14, 616, 8, 8); });
+        g.fillStyle = 'rgba(0,0,0,0.4)'; g.fillRect(SKIP_BTN.x, SKIP_BTN.y, SKIP_BTN.w, SKIP_BTN.h);
+        api.text(g, 'SKIP', SKIP_BTN.x + SKIP_BTN.w / 2, SKIP_BTN.y + 9, 1.5, '#cfd3ff', 'center');
       }
 
       // ------------------------------------------------------------ hero select
@@ -1399,7 +1765,7 @@
         });
         // objects
         objs.forEach((o) => {
-          if (o.x + o.w < cx - 40 || o.x > cx + VW + 40) return;
+          if (o.hidden || o.x + o.w < cx - 40 || o.x > cx + VW + 40) return;
           if (o.k === 'coin') {
             const s = Math.abs(Math.cos((t || 0) * 4 + o.x * 0.05));
             g.fillStyle = '#ffd23f'; g.fillRect(o.x + 6 - 6 * s, o.y, 12 * s + 1, 16);
@@ -1455,6 +1821,8 @@
           g.drawImage(spr, -12, -24);
           g.restore();
         }
+
+        if (boss) drawBoss(g);
 
         // particles (world space)
         parts.forEach((q) => {
@@ -1536,7 +1904,7 @@
             api.text(g, label, r.x + r.w / 2, r.y + r.h / 2 - 7, 2, hot ? '#000' : '#fff', 'center');
           };
           if (next) { btn(BTN_NEXT, 'NEXT LEVEL', '#5ee35e', true); btn(BTN_TOMAP, 'MAP', '#7b8cff', false); }
-          else { btn(BTN_NEXT, 'YOU BEAT THE GAME!', '#ffd23f', true); }
+          else { btn(BTN_NEXT, 'SEE THE ENDING!', '#ffd23f', true); btn(BTN_TOMAP, 'MAP', '#7b8cff', false); }
         }
       }
 
@@ -1552,6 +1920,12 @@
         }
         api.text(g, 'PIXEL PEAKS', W / 2, 22, 4, '#fff', 'center');
         api.text(g, 'PIXEL PEAKS', W / 2, 20, 4, '#ff8c42', 'center');
+        // the Star Lantern lights up as you bring gems home
+        const got = totalGems();
+        drawLantern(g, W - 30, 62, 0.8, got / (LEVEL_COUNT * 3));
+        api.text(g, got + '/' + LEVEL_COUNT * 3, W - 30, 92, 1, '#fff6c0', 'center');
+        g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(STORY_BTN.x, STORY_BTN.y, STORY_BTN.w, STORY_BTN.h);
+        api.text(g, 'STORY', STORY_BTN.x + STORY_BTN.w / 2, STORY_BTN.y + 8, 1.5, '#fff', 'center');
         const first = mapPage * PER_PAGE, lastN = Math.min(LEVEL_COUNT, first + PER_PAGE);
         for (let w = mapPage * 3; w < Math.min(WORLDS.length, mapPage * 3 + 3); w++) {
           const y = 112 + (w % 3) * 136;
@@ -1609,24 +1983,28 @@
         g.fillStyle = '#000'; g.fillRect(0, 0, W, H);
         if (scene === 'map') { drawMap(g); return; }
         if (scene === 'pick') { drawPick(g); return; }
+        if (scene === 'story') { drawStory(g, state); return; }
         drawWorld(g);
         drawHud(g);
         drawControls(g);
         if (introT > 0 && state === 'playing') {
           const a = Math.min(1, introT * 2);
           g.globalAlpha = a;
-          g.fillStyle = 'rgba(0,0,0,0.55)'; g.fillRect(0, 200, W, 90);
+          g.fillStyle = 'rgba(0,0,0,0.6)'; g.fillRect(0, 200, W, 112);
           api.text(g, 'WORLD ' + (lvl.w + 1) + '-' + (lvl.k + 1), W / 2, 214, 3, '#fff', 'center');
           api.text(g, lvl.world.name, W / 2, 252, 2, lvl.world.top, 'center');
+          const cap = lvl.arenaCol >= 0 ? 'FIND BARON DRIZZLE AT THE END!' : WORLD_STORY[lvl.w];
+          api.text(g, cap, W / 2, 282, cap.length > 34 ? 1 : 1.5, '#ffd23f', 'center');
           g.globalAlpha = 1;
         }
-        if (msgT > 0) api.text(g, msg, W / 2, 260, 4, '#ff4d6d', 'center');
+        if (boss && boss.state !== 'gone') drawBossBar(g);
+        if (msgT > 0) api.text(g, msg, W / 2, 260, msg.length > 12 ? 2 : 4, msg.length > 12 ? '#ffd23f' : '#ff4d6d', 'center');
         if (clear) drawClear(g);
       }
 
       return {
         reset, update, draw,
-        peek: () => ({ scene, player, lvl, tiles, objs, coins, gemsGot, hearts, deaths, clear, startLevel, cam }),
+        peek: () => ({ scene, player, lvl, tiles, objs, coins, gemsGot, hearts, deaths, clear, startLevel, cam, boss, story }),
       };
     },
   });

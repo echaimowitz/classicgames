@@ -14,6 +14,15 @@ No build step and no dependencies: just HTML, CSS and JavaScript.
 |---|---|---|---|
 | **Pixel Peaks** | Side-scrolling platformer with 6 worlds × 4 levels: Green Meadow, Crystal Caves, Lava Peaks, Frosty Summit (slippery ice), Cloud Kingdom (floating islands) and Moon Base (low gravity). Stomp slimes and bats, dodge hedgehogs and lava jumpers, bump star boxes, bounce on springs, ride moving platforms, hit checkpoints, and find 3 hidden gems per level | On-screen ← → and JUMP buttons (multitouch) | ← → / A D, Space / ↑ to jump (hold for higher), C on the map to change hero |
 
+**The story:** grumpy Baron Drizzle, a storm cloud in a top hat, broke the
+Star Lantern that lights the valley at night, and its 72 Starlight Gems
+scattered across six worlds. Find the gems, chase him to the moon and beat
+him in a boss fight at the end of level 6-4: dodge his rain and lightning,
+then stomp him 3 times when he gets tired. There's an opening and an ending,
+plus a secret "perfect" ending for finding all 72 gems. The lantern on the
+world map lights up as you collect gems, and the STORY button replays the
+opening.
+
 **Pick your hero.** Each one has a special ability:
 
 | Hero | Ability |
