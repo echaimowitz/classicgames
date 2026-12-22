@@ -1,6 +1,6 @@
 /* Offline support: once loaded, the arcade works with no connection.
    Bump VERSION whenever you change files so phones pick up the update. */
-const VERSION = 'cg-v8';
+const VERSION = 'cg-v9';
 const FILES = [
   './',
   'index.html',
