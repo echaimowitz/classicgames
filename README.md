@@ -8,7 +8,33 @@ No build step and no dependencies: just HTML, CSS and JavaScript.
 
 ## The games
 
+### Adventure
+
+| Game | What it is | Touch | Keyboard |
+|---|---|---|---|
+| **Pixel Peaks** | Side-scrolling platformer starring Pip the fox: 3 worlds (Green Meadow, Crystal Caves, Lava Peaks) × 4 levels. Stomp slimes and bats, dodge hedgehogs and lava jumpers, bump star boxes, bounce on springs, ride moving platforms, hit checkpoints, and find 3 hidden gems per level | On-screen ← → and JUMP buttons (multitouch) | ← → / A D, Space / ↑ to jump (hold for higher) |
+
+Clearing a level unlocks the next one on the world map. Your best score and
+gems are saved per level. `tools/check-levels.js` proves every level can be
+finished and every gem reached, using the game's own physics.
+
+### Math puzzles
+
+| Game | What it is | Levels |
+|---|---|---|
+| **Number Rain** | Math problems fall like rain. Type the answer before they splash. Every 10 pops is a new level, with bigger numbers and faster rain | Addition, Subtraction, Times tables, Division, Mix |
+| **Sudoku** | Every row, column and box uses each number once. Pencil notes, hints, mistake count | Mini 4×4, Junior 6×6, Easy / Medium / Hard 9×9 |
+| **Cage Math** | Latin-square logic: no repeats in a row or column, and each outlined cage must make its target (`6×` = multiplies to 6) | 3×3 + only, 4×4 + −, 5×5 + − ×, 6×6 all four, 7×7 |
+| **Number Forge** | Tap a number, a sign, another number: they merge. Use them all to hit the target before the clock runs out | Make 10, Make 24, Moving target, Master 24 (may need fractions) |
+
+Every puzzle is generated fresh and checked by a solver: Sudoku and Cage Math
+always have exactly one answer, and Number Forge puzzles always have at least one.
+
 ### Arcade
+
+Every arcade game has **Easy**, **Normal** and **Hard**. Easy gives more lives
+and slower enemies, and Hard is faster and fiercer. High scores are kept
+separately for each level.
 
 | Game | Genre | Touch | Keyboard / mouse |
 |---|---|---|---|
@@ -78,10 +104,11 @@ js/input.js           keyboard + mouse + touch + swipe in one place
 js/storage.js         high scores / settings (localStorage)
 js/arcade.js          menu, game loop, pause / game-over screens, mode picker, scaling
 js/boardkit.js        shared board-game parts: modes, scoreboard, CPU turns, records, colors
-js/games/*.js         one file per game
+js/games/*.js         one file per game (number-grids.js holds Sudoku + Cage Math)
 js/games/_template.js starting point for a new game
 sw.js                 offline cache (service worker)
 tools/smoke-test.js   headless test that plays every game
+tools/check-levels.js proves every Pixel Peaks level is beatable (node tools/check-levels.js)
 ```
 
 ## Adding a new game
@@ -97,6 +124,17 @@ The shell already handles the rest: the menu card, start, pause and game-over
 screens, high scores, touch and keyboard input, sound, and scaling to any
 screen. Every game draws on the same 360 × 640 portrait canvas. The template's
 comments list the full `api`.
+
+**Levels:** add `modes: CG.DIFFICULTY` and use `api.diff(easy, normal, hard)`
+wherever a number should change with the level (lives, speeds). For custom
+levels, give `modes` your own list of `{id, label, sub}` and read
+`api.mode()` in `reset`. Pick a section with `category`: `'adventure'`,
+`'puzzle'`, `'board'`, or leave it out for arcade.
+
+**Effects:** `api.fx.burst(x, y, {color})`, `api.fx.popup(x, y, text)`,
+`api.fx.confetti()` and `api.fx.flash(color)` add particles and celebrations.
+`api.gameOver(score, {title: 'SOLVED!', color})` changes the end-screen title.
+`input.touchIn(rect)` supports on-screen buttons held by several fingers at once.
 
 **A board game?** Add `category: 'board'`, `modes: CG.boardkit.MODES` and
 `cardStat`, then build a `CG.boardkit.match(...)` that handles turns, the

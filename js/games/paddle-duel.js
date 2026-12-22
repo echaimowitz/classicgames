@@ -20,6 +20,7 @@
     title: 'Paddle Duel',
     tagline: 'Out-rally a CPU rival that sharpens up every match you win.',
     color: '#4ef0ff',
+    modes: CG.DIFFICULTY,
     controls: {
       touch: ['DRAG ANYWHERE TO MOVE', 'EDGE HITS ANGLE THE BALL', 'FIRST TO 7 WINS'],
       keys: ['MOUSE OR { } ARROWS MOVE', 'EDGE HITS ANGLE THE BALL', 'FIRST TO 7 WINS'],
@@ -61,9 +62,9 @@
         rally = 0;
       }
 
-      const ballSpeed = () => Math.min(300 + 18 * (match - 1), 420);
-      const cpuSpeed = () => Math.min(250 + 35 * (match - 1), 450);
-      const cpuError = () => Math.max(14, 46 - 6 * (match - 1));
+      const ballSpeed = () => Math.min(api.diff(250, 300, 340) + 18 * (match - 1), api.diff(380, 420, 480));
+      const cpuSpeed = () => Math.min(api.diff(180, 250, 310) + 35 * (match - 1), api.diff(340, 450, 540));
+      const cpuError = () => Math.max(api.diff(28, 14, 8), api.diff(66, 46, 30) - 6 * (match - 1));
 
       function launch() {
         const a = rand(-0.45, 0.45);

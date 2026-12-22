@@ -19,12 +19,12 @@ const URL = process.env.URL || 'http://localhost:8765/';
     await page.waitForTimeout(150);
     const r = await page.evaluate((id) => {
       const { inst } = CG.debug(), ptr = CG.input.pointer;
-      const board = !!CG.games.find((g) => g.id === id).modes;
+      const board = CG.games.find((g) => g.id === id).category === 'board';
       if (board) CG.autoplay = { 0: 'medium', 1: 'medium' }; // CPU plays both seats
       const roundOver = () => board && inst.peek().match.result;
       let s = 0;
       for (; s < 120 * 300 && CG.debug().state === 'playing' && !roundOver(); s++) {
-        ptr.x = 180 + Math.sin(s / 90) * 150; ptr.moved = true;
+        ptr.x = 180 + Math.sin(s / 90) * 150; ptr.y = 320 + Math.cos(s / 77) * 300; ptr.moved = true;
         ptr.justDown = s % 240 === 0;
         inst.update(1 / 120);
       }

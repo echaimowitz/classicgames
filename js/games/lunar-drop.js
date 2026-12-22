@@ -25,6 +25,7 @@
     title: 'Lunar Drop',
     tagline: 'Feather the thrusters and land softly. Tiny pads pay big.',
     color: '#cfd3ff',
+    modes: CG.DIFFICULTY,
     controls: {
       touch: ['HOLD TO FIRE THE ENGINE', 'SLIDE LEFT / RIGHT TO STEER', 'LAND SLOWLY ON A PAD'],
       keys: ['^ OR SPACE: ENGINE', '{ }: SIDE THRUSTERS', 'LAND SLOWLY ON A PAD'],
@@ -87,13 +88,13 @@
       }
 
       function reset() {
-        level = 1; score = 0; ships = 3; fuel = MAX_FUEL;
+        level = 1; score = 0; ships = api.diff(5, 3, 2); fuel = MAX_FUEL;
         stars = [];
         for (let i = 0; i < 70; i++) stars.push({ x: rand(0, W), y: rand(0, 420), b: rand(0.2, 0.9) });
         newLevel();
       }
 
-      const gravity = () => 20 + Math.min(level - 1, 8) * 2.2;
+      const gravity = () => api.diff(16, 20, 24) + Math.min(level - 1, 8) * 2.2;
 
       function touchDown() {
         const left = groundAt(ship.x - 9), right = groundAt(ship.x + 9);

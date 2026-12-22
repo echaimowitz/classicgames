@@ -1,6 +1,6 @@
 /* Offline support: once loaded, the arcade works with no connection.
    Bump VERSION whenever you change files so phones pick up the update. */
-const VERSION = 'cg-v5';
+const VERSION = 'cg-v6';
 const FILES = [
   './',
   'index.html',
@@ -12,6 +12,10 @@ const FILES = [
   'js/input.js',
   'js/arcade.js',
   'js/boardkit.js',
+  'js/games/pixel-peaks.js',
+  'js/games/number-rain.js',
+  'js/games/number-grids.js',
+  'js/games/number-forge.js',
   'js/games/paddle-duel.js',
   'js/games/brickfall.js',
   'js/games/star-sentinel.js',

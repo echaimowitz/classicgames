@@ -13,6 +13,7 @@
     title: 'Neon Serpent',
     tagline: 'Swipe to slither, eat to grow, and do not bite your own tail.',
     color: '#5ee35e',
+    modes: CG.DIFFICULTY,
     controls: {
       touch: ['SWIPE TO TURN', 'EAT FRUIT TO GROW', 'AVOID WALLS AND TAIL'],
       keys: ['ARROWS OR WASD TO TURN', 'EAT FRUIT TO GROW', 'AVOID WALLS AND TAIL'],
@@ -41,7 +42,7 @@
       }
 
       const level = () => 1 + Math.floor(eaten / 5);
-      const speed = () => Math.min(6.5 + (level() - 1) * 0.9, 15); // moves per second
+      const speed = () => Math.min(api.diff(5, 6.5, 8.5) + (level() - 1) * api.diff(0.7, 0.9, 1.1), api.diff(12, 15, 18)); // moves per second
 
       function freeCell() {
         for (let tries = 0; tries < 500; tries++) {

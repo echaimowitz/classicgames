@@ -134,6 +134,8 @@
         m.winColor = opts.colors[winner];
         api.sfx('win');
       }
+      // a party for a human win
+      if (winner >= 0 && (!m.cpu || winner === 0) && !CG.autoplay && CG.fx) CG.fx.confetti(70);
     };
 
     /** Call every update. Returns true while the match itself is busy

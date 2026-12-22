@@ -55,6 +55,7 @@
     title: 'Turbo Lanes',
     tagline: 'Weave through night traffic, grab fuel, and chase close calls.',
     color: '#ff4fd8',
+    modes: CG.DIFFICULTY,
     controls: {
       touch: ['TAP LEFT / RIGHT SIDE', 'TO SWITCH LANES', 'GRAB FUEL BEFORE YOU RUN DRY'],
       keys: ['{ } ARROWS OR CLICK SIDES', 'TO SWITCH LANES', 'GRAB FUEL BEFORE YOU RUN DRY'],
@@ -78,7 +79,7 @@
       function reset() {
         lane = 1; px = laneX(1); laneFromX = px; laneT = 1; tilt = 0;
         cars = []; items = []; parts = []; texts = [];
-        speed = 260; dist = 0; score = 0; lives = 3; fuel = 100;
+        speed = api.diff(220, 260, 320); dist = 0; score = 0; lives = api.diff(5, 3, 2); fuel = 100;
         rowT = 1.2; inv = 0; crashT = 0; outT = 0; lastShift = -10; fuelBeepT = 0; rowsSinceFuel = 0;
         posts = [];
         for (let y = -40; y < H + 80; y += 160) posts.push(y);
@@ -163,7 +164,7 @@
         if (crashT > 0) crashT -= dt;
         else speed = Math.min(speed + 5 * dt, 880);
         if (inv > 0) inv -= dt;
-        fuel -= 3.4 * dt;
+        fuel -= api.diff(2.6, 3.4, 4) * dt;
         if (fuel < 25) {
           fuelBeepT -= dt;
           if (fuelBeepT <= 0) { fuelBeepT = 0.6; api.tone({ f: 880, d: 0.05, v: 0.2 }); }
@@ -177,7 +178,7 @@
         // ---- spawn traffic rows on a timer that tightens with speed
         rowT -= dt;
         if (rowT <= 0) {
-          rowT = Math.max(0.48, 1.05 - dist / 60000) * rand(0.9, 1.25);
+          rowT = Math.max(api.diff(0.6, 0.48, 0.42), api.diff(1.25, 1.05, 0.9) - dist / 60000) * rand(0.9, 1.25);
           spawnRow();
         }
 
