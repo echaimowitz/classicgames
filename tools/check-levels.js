@@ -3,18 +3,25 @@
    Pip can stand on, trying walks and jumps (all directions, short to full
    hops, standing or running starts). Enemies are ignored; moving platforms
    are treated as standing still at several points along their path (you
-   can always wait for them). Usage: node tools/check-levels.js */
+   can always wait for them). Every hero is checked with their own stats
+   (speed, jump, ice grip) and each world's gravity; special moves like the
+   owl's glide or the frog's double jump are not used, so they only make
+   things easier. Usage: node tools/check-levels.js [hero-id ...] */
 const fs = require('fs');
 const path = require('path');
 global.window = global;
 global.CG = { store: { get: (k, f) => f, set() {} }, register() {} };
 eval(fs.readFileSync(path.join(__dirname, '../js/games/pixel-peaks.js'), 'utf8'));
-const { buildLevel, stepPlayer, LEVEL_COUNT, T, ROWS } = CG.peaks;
+const { buildLevel, stepPlayer, LEVEL_COUNT, T, ROWS, HEROES } = CG.peaks;
+const only = process.argv.slice(2);
 
 const DT = 1 / 60;
 let failed = 0;
+for (const hero of HEROES.filter((h) => !only.length || only.includes(h.id))) {
+let heroFails = 0;
 for (let n = 0; n < LEVEL_COUNT; n++) {
   const lvl = buildLevel(n);
+  const STATS = { run: hero.run, jumpV: hero.jumpV, grip: hero.grip, gravMul: lvl.world.grav || 1 };
   const rows = lvl.rows.map((r) => r.slice());
   const width = rows[0].length;
   let start = null, flag = null;
@@ -48,12 +55,12 @@ for (let n = 0; n < LEVEL_COUNT; n++) {
   const seen = new Set();
   const queue = [];
   // settle onto the ground first
-  const s0 = { x: start.x, y: start.y, w: 16, h: 22, vx: 0, vy: 0, ground: false, coyote: 0, buf: 0 };
+  const s0 = { x: start.x, y: start.y, w: 16, h: 22, ...STATS, vx: 0, vy: 0, ground: false, coyote: 0, buf: 0 };
   for (let i = 0; i < 30; i++) stepPlayer(s0, {}, DT, tileAt, plats);
   queue.push(s0); seen.add(key(s0));
   let ok = false, maxX = 0, steps = 0;
   const actions = [];
-  for (const dir of [-1, 0, 1]) for (const hold of [0.05, 0.12, 0.2, 0.3, 0.45]) for (const run of [0, 1]) actions.push({ dir, hold, run, jump: true });
+  for (const dir of [-1, 0, 1]) for (const hold of [0.05, 0.12, 0.2, 0.3, 0.45, 0.7]) for (const run of [0, 1]) actions.push({ dir, hold, run, jump: true });
   actions.push({ dir: -1, walk: 0.2 }, { dir: 1, walk: 0.2 });
 
   while (queue.length) {
@@ -61,7 +68,7 @@ for (let n = 0; n < LEVEL_COUNT; n++) {
     maxX = Math.max(maxX, s.x);
     for (const a of actions) {
       if (a.run && a.dir === 0) continue;
-      const p = Object.assign({}, s, { vx: a.run ? a.dir * 165 : 0, vy: 0, buf: 0, coyote: 0.1, ground: true });
+      const p = Object.assign({}, s, { vx: a.run ? a.dir * (hero.run || 165) : 0, vy: 0, buf: 0, coyote: 0.1, ground: true });
       let tt = 0, died = false, first = true;
       while (tt < 3.5) {
         const ctl = { left: a.dir < 0, right: a.dir > 0, jump: a.jump && first, jumpHeld: a.jump && tt < a.hold };
@@ -77,15 +84,17 @@ for (let n = 0; n < LEVEL_COUNT; n++) {
       }
       if (died || !p.ground) continue;
       const k = key(p);
-      if (!seen.has(k)) { seen.add(k); queue.push({ x: p.x, y: p.y, w: 16, h: 22, vx: 0, vy: 0, ground: true, coyote: 0, buf: 0 }); }
+      if (!seen.has(k)) { seen.add(k); queue.push({ x: p.x, y: p.y, w: 16, h: 22, ...STATS, vx: 0, vy: 0, ground: true, coyote: 0, buf: 0 }); }
     }
   }
   const name = (Math.floor(n / 4) + 1) + '-' + (n % 4 + 1);
   const allGems = gotGems.size === gems.length;
-  console.log(name.padEnd(5), ok && allGems ? 'OK  ' : 'FAIL', ('width ' + width).padEnd(10), ('gems ' + gotGems.size + '/' + gems.length).padEnd(9), 'states ' + seen.size,
+  if (!ok || !allGems || only.length) console.log(hero.name.padEnd(8), name.padEnd(5), ok && allGems ? 'OK  ' : 'FAIL', ('width ' + width).padEnd(10), ('gems ' + gotGems.size + '/' + gems.length).padEnd(9), 'states ' + seen.size,
     ok ? '' : 'got stuck near column ' + Math.round(maxX / T),
     allGems ? '' : 'unreachable gem at column ' + gems.filter((g, i) => !gotGems.has(i)).map((g) => Math.round(g.x / T)).join(','));
-  if (!ok || !allGems) failed++;
+  if (!ok || !allGems) { failed++; heroFails++; }
+}
+console.log(hero.name.padEnd(8), heroFails ? heroFails + ' level(s) FAIL' : 'all ' + LEVEL_COUNT + ' levels OK');
 }
 console.log(failed ? failed + ' level(s) cannot be finished' : 'All levels can be finished');
 process.exit(failed ? 1 : 0);
