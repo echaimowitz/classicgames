@@ -690,12 +690,12 @@
   ];
 
   const WORLDS = [
-    { name: 'GREEN MEADOW', pool: MEADOW, sky: ['#5fb4ff', '#bfe6ff'], hills: ['#5cc46a', '#3e9a52'], ground: '#8a5a2b', top: '#5ee35e', dark: '#5e3b1a', slime: '#ff4fa3', sun: 'rgba(255,255,255,0.5)', cloud: 'rgba(255,255,255,0.75)' },
-    { name: 'CRYSTAL CAVES', pool: MEADOW.slice(0, 4).concat(CAVES), sky: ['#140c2a', '#2a1a4a'], hills: ['#2a1d52', '#3a2a6a'], ground: '#4a4a6a', top: '#a77bff', dark: '#2c2c44', slime: '#ffd23f', cave: true },
-    { name: 'LAVA PEAKS', pool: LAVA.concat(CAVES.slice(1, 4)), sky: ['#2a0a14', '#8a2a1a'], hills: ['#4a1a1a', '#6a2a1a'], ground: '#5a3a3a', top: '#ff8c42', dark: '#3a2020', slime: '#4ef0ff', sun: 'rgba(255,140,66,0.35)', cloud: 'rgba(80,30,30,0.5)' },
-    { name: 'FROSTY SUMMIT', pool: FROST.concat(MEADOW.slice(4, 8)), sky: ['#7ec4ff', '#e8f6ff'], hills: ['#e4f2ff', '#b8daf5'], ground: '#5a7aa8', top: '#ffffff', dark: '#3e5a86', slime: '#ff7a1a', sun: 'rgba(255,255,255,0.7)', cloud: 'rgba(255,255,255,0.85)', snow: true },
-    { name: 'CLOUD KINGDOM', pool: SKY, sky: ['#ff9fd2', '#ffe4c4'], hills: ['rgba(255,255,255,0.55)', 'rgba(255,255,255,0.8)'], ground: '#9a72d8', top: '#ffd6f5', dark: '#7050b0', slime: '#2a8cff', sun: 'rgba(255,240,180,0.8)', cloud: 'rgba(255,255,255,0.9)' },
-    { name: 'MOON BASE', pool: MOON, sky: ['#04041a', '#1a1a44'], hills: ['#24244a', '#33335c'], ground: '#8a8aa6', top: '#d4d4ea', dark: '#5a5a78', slime: '#7dff5e', stars: true, grav: 0.55 },
+    { name: 'GREEN MEADOW', boss: 'gloop', bossName: 'KING GLOOP', pool: MEADOW, sky: ['#5fb4ff', '#bfe6ff'], hills: ['#5cc46a', '#3e9a52'], ground: '#8a5a2b', top: '#5ee35e', dark: '#5e3b1a', slime: '#ff4fa3', sun: 'rgba(255,255,255,0.5)', cloud: 'rgba(255,255,255,0.75)' },
+    { name: 'CRYSTAL CAVES', boss: 'digger', bossName: 'DIGGER DOT', pool: MEADOW.slice(0, 4).concat(CAVES), sky: ['#140c2a', '#2a1a4a'], hills: ['#2a1d52', '#3a2a6a'], ground: '#4a4a6a', top: '#a77bff', dark: '#2c2c44', slime: '#ffd23f', cave: true },
+    { name: 'LAVA PEAKS', boss: 'sizzle', bossName: 'SIR SIZZLE', pool: LAVA.concat(CAVES.slice(1, 4)), sky: ['#2a0a14', '#8a2a1a'], hills: ['#4a1a1a', '#6a2a1a'], ground: '#5a3a3a', top: '#ff8c42', dark: '#3a2020', slime: '#4ef0ff', sun: 'rgba(255,140,66,0.35)', cloud: 'rgba(80,30,30,0.5)' },
+    { name: 'FROSTY SUMMIT', boss: 'brrr', bossName: 'BIG BRRR', pool: FROST.concat(MEADOW.slice(4, 8)), sky: ['#7ec4ff', '#e8f6ff'], hills: ['#e4f2ff', '#b8daf5'], ground: '#5a7aa8', top: '#ffffff', dark: '#3e5a86', slime: '#ff7a1a', sun: 'rgba(255,255,255,0.7)', cloud: 'rgba(255,255,255,0.85)', snow: true },
+    { name: 'CLOUD KINGDOM', boss: 'jolt', bossName: 'JOLT', pool: SKY, sky: ['#ff9fd2', '#ffe4c4'], hills: ['rgba(255,255,255,0.55)', 'rgba(255,255,255,0.8)'], ground: '#9a72d8', top: '#ffd6f5', dark: '#7050b0', slime: '#2a8cff', sun: 'rgba(255,240,180,0.8)', cloud: 'rgba(255,255,255,0.9)' },
+    { name: 'MOON BASE', boss: 'drizzle', bossName: 'BARON DRIZZLE', pool: MOON, sky: ['#04041a', '#1a1a44'], hills: ['#24244a', '#33335c'], ground: '#8a8aa6', top: '#d4d4ea', dark: '#5a5a78', slime: '#7dff5e', stars: true, grav: 0.55 },
   ];
   const LEVELS_PER_WORLD = 4, LEVEL_COUNT = WORLDS.length * LEVELS_PER_WORLD;
   const PER_PAGE = 3 * LEVELS_PER_WORLD, PAGES = Math.ceil(LEVEL_COUNT / PER_PAGE); // map shows 3 worlds per page
@@ -729,7 +729,7 @@
       mid.push(pool[idx][1]);
     }
     const half = Math.ceil(mid.length / 2);
-    const finale = n === WORLDS.length * LEVELS_PER_WORLD - 1;
+    const finale = k === LEVELS_PER_WORLD - 1; // every world ends with a boss
     const chunks = [START].concat(mid.slice(0, half), [CHECK], mid.slice(half), [finale ? BOSS_ARENA : GOAL]);
     const arenaCol = finale ? chunks.slice(0, -1).reduce((a, c) => a + c[0].length, 0) : -1;
     const parts = chunks.map(pad);
@@ -937,7 +937,7 @@
       let save, scene, mapSel, lvl, tiles, player, cam, objs, plats, parts, coins, gemsGot, hearts, maxHearts;
       let checkpoint, t, levelT, deaths, stomps, clear, bumps, crumbles, introT, shakeT, msg, msgT, mapT, hurtT;
       let mapPage = 0, pickSel = 0, pickFrom = 'map', flakes = [];
-      let boss = null, drops = [], bolt = null, bossBonus = 0, story = null;
+      let boss = null, shots = [], marks = [], bossBonus = 0, story = null;
       const hero = () => HEROES.find((h) => h.id === save.hero) || HEROES[0];
 
       function loadSave() {
@@ -989,7 +989,7 @@
         for (let i = 0; i < 50; i++) flakes.push({ x: rand(0, W), y: rand(0, VIEW_H), s: rand(20, 50), z: rand(1, 3) });
         checkpoint = { x: px, y: py };
         cam = { x: 0, y: ROWS * T - VH };
-        boss = null; drops = []; bolt = null; bossBonus = 0;
+        boss = null; shots = []; marks = []; bossBonus = 0;
         coins = 0; gemsGot = 0; maxHearts = hz.hearts || 3; hearts = maxHearts; deaths = 0; stomps = 0; levelT = 0;
         clear = null; introT = 2.6; shakeT = 0; msg = ''; msgT = 0; hurtT = 0;
         scene = 'play';
@@ -1023,7 +1023,7 @@
         hearts = maxHearts;
         player.x = checkpoint.x; player.y = checkpoint.y; player.vx = player.vy = 0; player.inv = 1.2;
         shakeT = 0.3;
-        drops = []; bolt = null;
+        shots = []; marks = [];
       }
 
       function bump(c, r) {
@@ -1262,85 +1262,362 @@
         if (input.hit('Space', 'Enter') && unlocked(mapSel)) startLevel(mapSel);
       }
 
-      // ------------------------------------------------------------ boss: Baron Drizzle
-      // He floats high, drops rain and calls down lightning (watch for the
-      // flashing warning). Then he gets tired and sinks low: stomp him! 3 hits.
+      // ------------------------------------------------------------ bosses
+      // One boss guards the end of every world. They all share this engine:
+      // shots (rain, rocks, fireballs...), marks (warnings before something
+      // lands), and the rule that you stomp a boss when it's vulnerable
+      // (dizzy, tired, cooled...). Three stomps wins.
       const groundY = () => (ROWS - 3) * T;
+      const fillEllipse = (g, x, y, rx, ry) => { g.beginPath(); g.ellipse(x, y, Math.max(0.1, rx), Math.max(0.1, ry), 0, 0, Math.PI * 2); g.fill(); };
+      function shoot(x, y, vx, vy, k, o) { shots.push(Object.assign({ x, y, vx, vy, k, r: 6, g: 0, life: 4 }, o || {})); }
+
+      const BOSS_DEFS = {
+        // ---- 1: King Gloop, a giant crowned slime. Leaps at you; stomp him when he sits.
+        gloop: {
+          w: 72, h: 52, ground: true, first: 'idle', colors: ['#ff4fa3', '#ffffff'],
+          vul: (b) => b.state === 'idle' || b.state === 'tired',
+          ai(b, dt, A) {
+            if (b.state === 'idle') {
+              if (b.t > 1.2 / A.sp) {
+                const tx = clamp(A.px, A.ax + 40, A.ax + A.aw - 40);
+                b.state = 'hop'; b.t = 0; b.vx = (tx - b.x) / 0.9; b.vy = -580; b.n++;
+                api.tone({ f: 200, f2: 500, d: 0.2, v: 0.25, type: 'square' });
+              }
+            } else if (b.state === 'hop') {
+              b.vy += 1300 * dt; b.x += b.vx * dt; b.y += b.vy * dt;
+              b.x = clamp(b.x, A.ax + 36, A.ax + A.aw - 36);
+              if (b.vy > 0 && b.y >= A.rest) {
+                b.y = A.rest; shakeT = 0.3; api.sfx('hard');
+                [-1, 1].forEach((d) => shoot(b.x + d * 30, A.gy - 7, d * 150 * A.sp, 0, 'wave', { r: 7, roll: true }));
+                b.state = b.n >= 3 ? 'tired' : 'idle'; b.t = 0; if (b.n >= 3) b.n = 0;
+              }
+            } else if (b.state === 'tired' && b.t > 2.6) { b.state = 'idle'; b.t = 0; }
+          },
+          onHit(b, A) { // bounce away to the far side
+            const tx = b.x < A.ax + A.aw / 2 ? A.ax + A.aw - 50 : A.ax + 50;
+            b.state = 'hop'; b.t = 0; b.vx = (tx - b.x) / 0.95; b.vy = -620; b.n = 0;
+          },
+          draw(g, b, fl) {
+            const sq = b.state === 'hop' ? clamp(-b.vy / 2000, -0.2, 0.25) : Math.sin(b.t * 6) * 0.05;
+            const sx = 1 - sq, sy = 1 + sq;
+            g.fillStyle = fl ? '#fff' : '#1a1030'; fillEllipse(g, 0, 4, 38 * sx, 28 * sy);
+            g.fillStyle = fl ? '#fff' : '#ff4fa3'; fillEllipse(g, 0, 4, 35 * sx, 25 * sy);
+            g.fillStyle = 'rgba(255,255,255,0.6)'; fillEllipse(g, -16 * sx, -8 * sy, 7, 5);
+            faceEyes(g, -12 * sx, -2, 12 * sx, -2, b.state === 'tired', '#1a1030');
+            g.fillStyle = '#1a1030'; g.fillRect(-6, 10, 12, 3);
+            // crown
+            const cy = -21 * sy - 6;
+            g.fillStyle = '#ffd23f'; g.fillRect(-14, cy, 28, 8);
+            [-14, -3, 8].forEach((x) => { g.beginPath(); g.moveTo(x, cy); g.lineTo(x + 3, cy - 8); g.lineTo(x + 6, cy); g.fill(); });
+            g.fillStyle = '#ff4d6d'; g.fillRect(-2, cy + 2, 4, 4);
+          },
+        },
+
+        // ---- 2: Digger Dot, a mole in a miner's helmet. Throws rocks, tunnels under you,
+        //         bursts up and gets dazed: stomp!
+        digger: {
+          w: 58, h: 58, ground: true, first: 'up', colors: ['#7a5030', '#c89a6a', '#ffd23f'],
+          vul: (b) => b.state === 'dazed',
+          solid: (b) => b.state !== 'dig' && b.state !== 'tunnel',
+          ai(b, dt, A) {
+            b.face = A.px < b.x ? -1 : 1;
+            if (b.state === 'up') {
+              b.dy = 0; b.cd -= dt;
+              if (b.cd <= 0 && b.n < 3) {
+                b.cd = 0.8 / A.sp; b.n++;
+                shoot(b.x + b.face * 20, b.y - 10, clamp((A.px - b.x) / 0.9, -230, 230), -430, 'rock', { r: 7, g: 900 });
+                api.tone({ f: 300, f2: 150, d: 0.1, v: 0.2, type: 'square' });
+              }
+              if (b.t > 2.8) { b.state = 'dig'; b.t = 0; b.n = 0; }
+            } else if (b.state === 'dig') {
+              b.dy = Math.min(1, b.t / 0.5) * b.h;
+              if (Math.random() < dt * 30) puff(b.x + rand(-20, 20), A.gy - 2, '#8a6a4a', 1, 60);
+              if (b.t > 0.5) { b.state = 'tunnel'; b.t = 0; }
+            } else if (b.state === 'tunnel') {
+              b.x += clamp(A.px - b.x, -1, 1) * 150 * A.sp * dt;
+              b.x = clamp(b.x, A.ax + 30, A.ax + A.aw - 30);
+              if (Math.random() < dt * 25) puff(b.x + rand(-12, 12), A.gy - 2, '#8a6a4a', 1, 50);
+              if (b.t > 1.7) { b.state = 'pop'; b.t = 0; shakeT = 0.3; api.sfx('explode');
+                [-130, 0, 130].forEach((vx) => shoot(b.x, A.gy - 20, vx, -520, 'rock', { r: 6, g: 900 })); }
+            } else if (b.state === 'pop') {
+              b.dy = Math.max(0, 1 - b.t / 0.25) * b.h;
+              if (b.t > 0.35) { b.state = 'dazed'; b.t = 0; }
+            } else if (b.state === 'dazed' && b.t > 2.5) { b.state = 'up'; b.t = 0; b.cd = 0.4; }
+          },
+          onHit(b) { b.state = 'dig'; b.t = 0; },
+          draw(g, b, fl, A) {
+            if (b.state === 'tunnel') { // a moving mound of dirt
+              g.fillStyle = '#6a4a2a'; fillEllipse(g, 0, b.h / 2 - 2, 26, 10);
+              g.fillStyle = '#8a6a4a'; fillEllipse(g, 0, b.h / 2 - 5, 18, 6);
+              return;
+            }
+            g.save(); g.beginPath(); g.rect(-60, -80, 120, 80 + b.h / 2); g.clip(); // hide what's underground
+            g.translate(0, b.dy || 0); g.scale(b.face || 1, 1);
+            g.fillStyle = fl ? '#fff' : '#7a5030'; fillEllipse(g, 0, 4, 27, 27);
+            g.fillStyle = fl ? '#fff' : '#c89a6a'; fillEllipse(g, 4, 12, 16, 16);
+            g.fillStyle = '#ff9ccf'; fillEllipse(g, 24, 2, 7, 6);
+            faceEyes(g, 4, -6, 16, -6, b.state === 'dazed', '#1a1a2a', true);
+            g.fillStyle = '#e8e8f0'; g.fillRect(14, 22, 4, 7); g.fillRect(20, 22, 4, 7); g.fillRect(-20, 22, 4, 7);
+            // miner helmet + lamp
+            g.fillStyle = '#ffd23f'; g.beginPath(); g.arc(0, -14, 22, Math.PI, 0); g.fill(); g.fillRect(-24, -16, 48, 5);
+            g.fillStyle = '#fff6c0'; g.fillRect(-4, -30, 9, 8);
+            g.restore();
+          },
+        },
+
+        // ---- 3: Sir Sizzle, a living fireball. Spits bouncing fireballs; stomp him when he cools to stone.
+        sizzle: {
+          w: 56, h: 56, ground: true, first: 'hot', colors: ['#ff8c42', '#ffd23f', '#ff4d1a'],
+          vul: (b) => b.state === 'cool',
+          ai(b, dt, A) {
+            if (b.state === 'hot') {
+              b.x += b.dir * 55 * A.sp * dt;
+              if (b.x < A.ax + 40) b.dir = 1; if (b.x > A.ax + A.aw - 40) b.dir = -1;
+              b.y = A.rest - Math.abs(Math.sin(b.t * 6)) * 14;
+              b.cd -= dt;
+              if (b.cd <= 0) {
+                b.cd = 1.3 / A.sp;
+                [-70, 0, 70].forEach((s) => shoot(b.x, b.y - 20, clamp((A.px - b.x) / 1.1, -200, 200) + s, -480, 'fire', { r: 7, g: 800, bounce: 0.55, life: 3.2 }));
+                api.tone({ f: 500, f2: 200, d: 0.15, v: 0.2, type: 'sawtooth' });
+              }
+              if (Math.random() < dt * 15) puff(b.x + rand(-20, 20), b.y - 26, '#ffd23f', 1, 40);
+              if (b.t > 5.5) { b.state = 'cool'; b.t = 0; b.y = A.rest; api.tone({ f: 900, f2: 300, d: 0.5, v: 0.2, type: 'triangle' }); }
+            } else if (b.state === 'cool') {
+              if (Math.random() < dt * 8) puff(b.x + rand(-16, 16), b.y - 28, '#cfd3ff', 1, 30);
+              if (b.t > 2.8) { b.state = 'hot'; b.t = 0; b.cd = 0.6; }
+            }
+          },
+          onHit(b) { b.state = 'hot'; b.t = 0; b.cd = 0.8; },
+          draw(g, b, fl) {
+            const cool = b.state === 'cool', tt = t || 0;
+            if (!cool) { // flickering flames
+              g.fillStyle = fl ? '#fff' : '#ff4d1a';
+              for (let i = 0; i < 5; i++) { const a = -0.9 + i * 0.45; const h = 34 + Math.sin(tt * 12 + i) * 6; g.beginPath(); g.moveTo(Math.sin(a) * 22 - 7, -4); g.lineTo(Math.sin(a) * 30, -h); g.lineTo(Math.sin(a) * 22 + 7, -4); g.fill(); }
+            }
+            g.fillStyle = fl ? '#fff' : cool ? '#5a5a6a' : '#ff8c42'; fillEllipse(g, 0, 4, 27, 25);
+            g.fillStyle = fl ? '#fff' : cool ? '#7a7a8a' : '#ffd23f'; fillEllipse(g, 0, 8, 17, 15);
+            if (cool) { g.fillStyle = '#ff8c42'; g.fillRect(-14, -6, 8, 2); g.fillRect(-8, -4, 2, 8); g.fillRect(8, 10, 10, 2); }
+            faceEyes(g, -9, -2, 9, -2, cool, '#3a1000');
+            g.fillStyle = '#3a1000'; if (cool) g.fillRect(-5, 12, 10, 3); else { g.fillRect(-7, 11, 14, 3); g.fillRect(-7, 8, 3, 3); g.fillRect(4, 8, 3, 3); }
+            // a dashing little knight's plume
+            g.fillStyle = '#c0c8e0'; g.fillRect(-12, -26, 24, 6);
+            g.fillStyle = '#ff4fd8'; g.fillRect(-3, -36, 6, 10);
+          },
+        },
+
+        // ---- 4: Big Brrr, a yeti. Rolls snowballs, shakes icicles loose, then charges
+        //         into the wall and gets dizzy: stomp!
+        brrr: {
+          w: 60, h: 66, ground: true, first: 'throw', colors: ['#ffffff', '#a8e8ff', '#8ab0d8'],
+          vul: (b) => b.state === 'dizzy',
+          ai(b, dt, A) {
+            if (b.state !== 'charge' && b.state !== 'dizzy') b.face = A.px < b.x ? -1 : 1;
+            if (b.state === 'throw') {
+              b.cd -= dt;
+              if (b.cd <= 0 && b.n < 3) {
+                b.cd = 1.0 / A.sp; b.n++;
+                shoot(b.x + b.face * 34, A.gy - 9, b.face * 170 * A.sp, 0, 'snow', { r: 9, roll: true });
+                api.tone({ f: 260, f2: 160, d: 0.12, v: 0.2, type: 'square' });
+              }
+              if (b.t > 3.4) { b.state = 'roar'; b.t = 0; b.n = 0; }
+            } else if (b.state === 'roar') {
+              if (b.n === 0 && b.t > 0.3) {
+                b.n = 1; shakeT = 0.6; api.sfx('explode');
+                [A.px, A.px - 80, A.px + 80].forEach((x) => {
+                  const cx = clamp(x, A.ax + 12, A.ax + A.aw - 12);
+                  marks.push({ kind: 'drop', x: cx, t: 0, dur: 0.9, fn: () => shoot(cx, A.gy - 300, 0, 0, 'ice', { r: 6, g: 1300 }) });
+                });
+              }
+              if (b.t > 2) { b.state = 'charge'; b.t = 0; b.dir = A.px < b.x ? -1 : 1; b.face = b.dir; }
+            } else if (b.state === 'charge') {
+              if (b.t > 0.6) {
+                b.x += b.dir * 330 * A.sp * dt;
+                if (Math.random() < dt * 20) puff(b.x - b.dir * 20, A.gy - 4, '#ffffff', 1, 40);
+                if (b.x < A.ax + 32 || b.x > A.ax + A.aw - 32) {
+                  b.x = clamp(b.x, A.ax + 32, A.ax + A.aw - 32);
+                  b.state = 'dizzy'; b.t = 0; shakeT = 0.4; api.sfx('hard');
+                  puff(b.x + b.dir * 30, b.y, '#ffffff', 16, 140);
+                }
+              }
+            } else if (b.state === 'dizzy' && b.t > 2.6) { b.state = 'throw'; b.t = 0; b.n = 0; b.cd = 0.5; }
+          },
+          onHit(b) { b.state = 'throw'; b.t = 0; b.n = 0; b.cd = 0.7; },
+          draw(g, b, fl) {
+            const crouch = b.state === 'charge' && b.t < 0.6 ? 4 : 0;
+            g.save(); g.scale(b.face || 1, 1); g.translate(0, crouch);
+            g.fillStyle = fl ? '#fff' : '#e8f0ff';
+            fillEllipse(g, 0, 6, 30, 30); g.fillRect(-26, -24, 52, 30);
+            fillEllipse(g, -28, 8, 8, 14); fillEllipse(g, 28, 8, 8, 14); // arms
+            g.fillRect(-20, 30, 14, 6); g.fillRect(6, 30, 14, 6);           // feet
+            g.fillStyle = fl ? '#fff' : '#8ab0d8'; fillEllipse(g, 6, -10, 18, 15);
+            faceEyes(g, 0, -15, 12, -15, b.state === 'dizzy', '#1a1a2a');
+            g.fillStyle = '#1a1a2a'; g.fillRect(-2, -2, 16, 4);
+            g.fillStyle = '#ffffff'; g.fillRect(0, -2, 3, 5); g.fillRect(10, -2, 3, 5);
+            g.fillStyle = '#c0d8f0'; g.fillRect(-26, -30, 6, 8); g.fillRect(20, -30, 6, 8); // little horns
+            g.restore();
+          },
+        },
+
+        // ---- 5: Jolt, an electric jellyfish. Fires sparks at you; when her power drains she sinks: stomp!
+        jolt: {
+          w: 60, h: 50, ground: false, first: 'zap', colors: ['#c77dff', '#4ef0ff', '#ffffff'],
+          vul: (b) => b.state === 'drain',
+          ai(b, dt, A) {
+            const floatY = A.gy - 200;
+            if (b.state === 'zap') {
+              b.x += b.dir * 65 * A.sp * dt;
+              if (b.x < A.ax + 44) b.dir = 1; if (b.x > A.ax + A.aw - 44) b.dir = -1;
+              b.y += (floatY + Math.sin(b.t * 2.5) * 14 - b.y) * Math.min(1, dt * 4);
+              b.cd -= dt;
+              if (b.cd <= 0) {
+                b.cd = 1.1 / A.sp;
+                const dx = A.px - b.x, dy = A.py - b.y, d = Math.hypot(dx, dy) || 1, sp = 140 * A.sp;
+                shoot(b.x, b.y + 20, dx / d * sp, dy / d * sp, 'orb', { r: 7, life: 4 });
+                api.tone({ f: 1200, f2: 600, d: 0.1, v: 0.18, type: 'square' });
+              }
+              if (b.t > 5.2) { b.state = 'drain'; b.t = 0; api.tone({ f: 600, f2: 100, d: 0.6, v: 0.2, type: 'sawtooth' }); }
+            } else if (b.state === 'drain') {
+              b.y += (A.gy - 66 - b.y) * Math.min(1, dt * 3);
+              if (b.t > 3.6) { b.state = 'zap'; b.t = 0; b.cd = 0.8; }
+            }
+          },
+          onHit(b) { b.state = 'zap'; b.t = 0; b.cd = 1; },
+          draw(g, b, fl) {
+            const drained = b.state === 'drain', tt = t || 0;
+            // wiggly tentacles
+            g.fillStyle = drained ? '#5a6a8a' : '#4ef0ff';
+            for (let i = 0; i < 5; i++) for (let k = 0; k < 5; k++) g.fillRect(-20 + i * 10 + Math.sin(tt * 6 + i + k * 0.8) * 3, 8 + k * 5, 3, 4);
+            g.fillStyle = fl ? '#fff' : drained ? '#6a5a8a' : '#c77dff';
+            g.beginPath(); g.arc(0, 6, 30, Math.PI, 0); g.fill(); g.fillRect(-30, 4, 60, 6);
+            g.fillStyle = fl ? '#fff' : drained ? '#8a7aa8' : '#e8b8ff'; fillEllipse(g, -8, -10, 10, 7);
+            faceEyes(g, -10, -2, 10, -2, drained, '#2a1040');
+            if (!drained && Math.floor(tt * 10) % 2) { // crackling sparks
+              g.fillStyle = '#ffffff';
+              for (let i = 0; i < 4; i++) { const a = tt * 3 + i * 1.6; g.fillRect(Math.cos(a) * 36 - 2, Math.sin(a) * 26 - 4, 4, 4); }
+            }
+          },
+        },
+
+        // ---- 6: Baron Drizzle, the big bad. Rain and lightning; stomp him when he's tired.
+        drizzle: {
+          w: 68, h: 44, ground: false, first: 'float', colors: ['#cfd3ff', '#7cc8ff', '#ffffff'],
+          vul: (b) => b.state === 'tired',
+          ai(b, dt, A) {
+            const floatY = A.gy - 196;
+            if (b.state === 'float') {
+              b.x += b.dir * 70 * A.sp * dt;
+              if (b.x < A.ax + 48) { b.x = A.ax + 48; b.dir = 1; }
+              if (b.x > A.ax + A.aw - 48) { b.x = A.ax + A.aw - 48; b.dir = -1; }
+              b.y += (floatY + Math.sin(b.t * 3) * 10 - b.y) * Math.min(1, dt * 4);
+              b.cd -= dt;
+              if (b.cd <= 0) {
+                b.cd = 0.9 / A.sp;
+                shoot(b.x + rand(-26, 26), b.y + 18, 0, 40, 'rain', { r: 3, g: 500 });
+                api.tone({ f: 900, f2: 500, d: 0.05, v: 0.12, type: 'triangle' });
+              }
+              if (b.t > 4.5) { b.state = 'zap'; b.t = 0; b.n = 0; }
+            } else if (b.state === 'zap') {
+              b.y = floatY + Math.sin(b.t * 20) * 3;
+              const active = marks.some((m) => m.kind === 'bolt');
+              if (!active && b.n < 4 - b.hp) {
+                marks.push({ kind: 'bolt', x: A.px, t: 0, dur: 0.9, top: b.y });
+                b.n++;
+                api.tone({ f: 200, f2: 1200, d: 0.4, v: 0.2, type: 'sawtooth' });
+              }
+              if (!active && b.n >= 4 - b.hp) { b.state = 'tired'; b.t = 0; msg = 'HE IS TIRED - STOMP HIM!'; msgT = 1.4; }
+            } else if (b.state === 'tired') {
+              b.y += (A.gy - 64 - b.y) * Math.min(1, dt * 3);
+              if (b.t > 4) { b.state = 'float'; b.t = 0; }
+            }
+          },
+          onHit(b) { b.state = 'float'; b.t = 0; b.cd = 1; },
+          draw(g, b, fl, A) {
+            const tired = b.state === 'tired';
+            const dark = fl ? '#ffffff' : tired ? '#7a7e9a' : '#4a4e6a', light = fl ? '#ffffff' : '#6a6e8a';
+            g.fillStyle = dark;
+            [[-22, 4, 18], [0, -4, 24], [22, 4, 18], [-10, 10, 16], [12, 10, 16]].forEach(([x, y, r]) => { g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); });
+            g.fillStyle = light; g.beginPath(); g.arc(-4, -14, 12, 0, Math.PI * 2); g.fill();
+            g.fillStyle = '#1a1a2a'; g.fillRect(-14, -46, 28, 22); g.fillRect(-20, -26, 40, 5);
+            g.fillStyle = '#ff4d6d'; g.fillRect(-14, -32, 28, 4);
+            faceEyes(g, -10.5, -1, 10.5, -1, tired, '#1a1a2a');
+            if (!tired) { g.fillStyle = '#1a1a2a'; g.fillRect(-18, -10, 6, 3); g.fillRect(-13, -8, 6, 3); g.fillRect(12, -10, 6, 3); g.fillRect(7, -8, 6, 3); }
+            g.strokeStyle = '#ffd23f'; g.lineWidth = 2; g.beginPath(); g.arc(10.5, -1, 8, 0, Math.PI * 2); g.stroke();
+            g.fillStyle = '#ffd23f'; g.fillRect(17, 6, 2, 10);
+            g.fillStyle = '#1a1a2a';
+            if (tired) g.fillRect(-6, 12, 12, 3); else { g.fillRect(-7, 14, 14, 3); g.fillRect(-9, 16, 3, 3); g.fillRect(6, 16, 3, 3); }
+          },
+        },
+      };
+
+      // two eyes: open (looking at the player) or dizzy X's
+      function faceEyes(g, x1, y1, x2, y2, dizzy, ink, small) {
+        const s = small ? 0.8 : 1;
+        [[x1, y1], [x2, y2]].forEach(([x, y]) => {
+          g.fillStyle = '#ffffff'; g.fillRect(x - 5 * s, y - 5 * s, 10 * s, 10 * s);
+          g.fillStyle = ink;
+          if (dizzy) { g.fillRect(x - 4 * s, y - 4 * s, 3, 3); g.fillRect(x + 1 * s, y + 1 * s, 3, 3); g.fillRect(x + 1 * s, y - 4 * s, 3, 3); g.fillRect(x - 4 * s, y + 1 * s, 3, 3); }
+          else { const look = boss ? clamp((player.x - boss.x) / 60, -1, 1) * 2 : 0; g.fillRect(x - 2 + look, y - 2, 4, 5); }
+        });
+      }
+
       function updateBoss(dt) {
-        const ax = (lvl.arenaCol + 2) * T, aw = 12 * T;
+        const ax = (lvl.arenaCol + 2) * T, aw = 12 * T, gy = groundY();
+        const kind = lvl.world.boss, def = BOSS_DEFS[kind];
         if (!boss) {
           if (player.x < ax + T) return;
           // shut the door behind you
           for (let r = ROWS - 13; r < ROWS - 3; r++) tiles[r][lvl.arenaCol + 1] = '#';
-          puff(ax - 12, groundY() - 60, '#cfd3ff', 16, 120);
-          checkpoint = { x: ax + T * 1.5, y: groundY() - 22 };
-          boss = { x: ax + aw / 2, y: groundY() - 330, hp: 3, state: 'enter', t: 0, dir: 1, rainT: 1, zaps: 0, hitT: 0, ang: 0, s: 1 };
-          msg = 'BARON DRIZZLE!'; msgT = 1.8; shakeT = 0.4;
+          puff(ax - 12, gy - 60, '#cfd3ff', 16, 120);
+          checkpoint = { x: ax + T * 1.5, y: gy - 22 };
+          boss = { kind, x: ax + aw / 2 + 40, y: gy - 330, w: def.w, h: def.h, hp: 3, state: 'enter', t: 0, dir: -1, hitT: 0, ang: 0, s: 1, n: 0, cd: 1, vx: 0, vy: 0, dy: 0, face: -1 };
+          msg = lvl.world.bossName + '!'; msgT = 1.8; shakeT = 0.4;
           api.sfx('explode');
           return;
         }
-        const b = boss, speed = 1 + (3 - b.hp) * 0.35, floatY = groundY() - 196;
+        const b = boss, A = { ax, aw, gy, sp: 1 + (3 - b.hp) * 0.35, px: player.x + player.w / 2, py: player.y + player.h / 2, rest: gy - def.h / 2 };
         b.t += dt;
         if (b.hitT > 0) b.hitT -= dt;
-        // rain drops
-        for (let i = drops.length - 1; i >= 0; i--) {
-          const d = drops[i];
-          d.vy += 500 * dt; d.y += d.vy * dt;
-          if (d.y + 10 >= groundY()) { drops.splice(i, 1); puff(d.x, groundY() - 2, '#7cc8ff', 3, 50); continue; }
-          if (player.inv <= 0 && d.x > player.x - 3 && d.x < player.x + player.w + 3 && d.y + 10 > player.y && d.y < player.y + player.h) { drops.splice(i, 1); hurt(); break; }
+
+        // shots: fly, fall, bounce or roll; they hurt on touch
+        for (let i = shots.length - 1; i >= 0; i--) {
+          const q = shots[i];
+          q.life -= dt; q.vy += q.g * dt; q.x += q.vx * dt; q.y += q.vy * dt;
+          if (q.y + q.r >= gy) {
+            if (q.roll) { q.y = gy - q.r; q.vy = 0; }
+            else if (q.bounce && q.vy > 120) { q.y = gy - q.r; q.vy = -q.vy * q.bounce; }
+            else { shots.splice(i, 1); puff(q.x, gy - 2, q.k === 'fire' ? '#ff8c42' : q.k === 'rain' || q.k === 'ice' ? '#a8e8ff' : '#cfd3ff', 4, 60); continue; }
+          }
+          if (q.life <= 0 || q.x < ax - 30 || q.x > ax + aw + 30 || q.y < gy - 420) { shots.splice(i, 1); continue; }
+          if (player.inv <= 0 && q.x + q.r > player.x && q.x - q.r < player.x + player.w && q.y + q.r > player.y && q.y - q.r < player.y + player.h) {
+            shots.splice(i, 1); hurt(); break; // (a knockout clears the shots)
+          }
         }
-        if (bolt) {
-          bolt.t += dt;
-          if (bolt.t > 0.9 && !bolt.hit) { bolt.hit = true; api.sfx('explode'); shakeT = 0.25; puff(bolt.x, groundY() - 4, '#ffd23f', 14, 160); }
-          if (bolt.hit && bolt.t < 1.15 && Math.abs(player.x + player.w / 2 - bolt.x) < 16) hurt(); // (a knockout clears the bolt)
-          if (bolt && bolt.t > 1.2) bolt = null;
+        // marks: a warning, then something happens there
+        for (let i = marks.length - 1; i >= 0; i--) {
+          const m = marks[i];
+          m.t += dt;
+          if (m.kind === 'drop' && m.t >= m.dur) { marks.splice(i, 1); m.fn(); continue; }
+          if (m.kind === 'bolt') {
+            if (m.t >= m.dur && !m.hit) { m.hit = true; api.sfx('explode'); shakeT = 0.25; puff(m.x, gy - 4, '#ffd23f', 14, 160); }
+            if (m.hit && m.t < m.dur + 0.25 && Math.abs(A.px - m.x) < 16) { hurt(); break; }
+            if (m.t > m.dur + 0.3) marks.splice(i, 1);
+          }
         }
-        const pr = { x: player.x, y: player.y, w: player.w, h: player.h };
-        const box = { x: b.x - 34, y: b.y - 22, w: 68, h: 44 };
-        const touching = pr.x < box.x + box.w && pr.x + pr.w > box.x && pr.y < box.y + box.h && pr.y + pr.h > box.y;
+        if (!boss) return;
 
         if (b.state === 'enter') {
-          b.y += (floatY - b.y) * Math.min(1, dt * 2);
-          if (b.t > 1.6) { b.state = 'float'; b.t = 0; }
-        } else if (b.state === 'float') {
-          b.x += b.dir * 70 * speed * dt;
-          if (b.x < ax + 48) { b.x = ax + 48; b.dir = 1; }
-          if (b.x > ax + aw - 48) { b.x = ax + aw - 48; b.dir = -1; }
-          b.y = floatY + Math.sin(b.t * 3) * 10;
-          b.rainT -= dt;
-          if (b.rainT <= 0) {
-            b.rainT = 0.9 / speed;
-            drops.push({ x: b.x + rand(-26, 26), y: b.y + 18, vy: 40 });
-            api.tone({ f: 900, f2: 500, d: 0.05, v: 0.12, type: 'triangle' });
-          }
-          if (b.t > 4.5) { b.state = 'zap'; b.t = 0; b.zaps = 0; }
-        } else if (b.state === 'zap') {
-          b.y = floatY + Math.sin(b.t * 20) * 3;
-          if (!bolt && b.zaps < 4 - b.hp) {
-            bolt = { x: player.x + player.w / 2, t: 0, hit: false };
-            b.zaps++;
-            api.tone({ f: 200, f2: 1200, d: 0.4, v: 0.2, type: 'sawtooth' });
-          }
-          if (!bolt && b.zaps >= 4 - b.hp) { b.state = 'tired'; b.t = 0; msg = 'HE IS TIRED - STOMP HIM!'; msgT = 1.4; }
-        } else if (b.state === 'tired') {
-          b.y += (groundY() - 64 - b.y) * Math.min(1, dt * 3);
-          if (b.t > 4) { b.state = 'float'; b.t = 0; }
-          // stomp!
-          if (touching && player.vy > 0 && player.y + player.h < box.y + 20 && b.hitT <= 0) {
-            b.hp--; b.hitT = 0.8;
-            player.vy = -(player.jumpV || JUMP_V) * 0.9; player.boost = true;
-            api.sfx('hit'); shakeT = 0.3;
-            api.fx.burst(b.x, b.y, { colors: ['#cfd3ff', '#7cc8ff', '#fff'], n: 24, speed: 200 });
-            popup(b.x, b.y - 30, b.hp ? 'OUCH!' : 'NOOO!', '#ffd23f');
-            drops = [];
-            if (b.hp <= 0) { b.state = 'defeat'; b.t = 0; bossBonus = 1500; api.sfx('explode'); }
-            else { b.state = 'float'; b.t = 0; b.rainT = 1; }
-          }
-        } else if (b.state === 'defeat') {
+          if (def.ground) {
+            b.vy += 1200 * dt; b.y += b.vy * dt;
+            if (b.y >= A.rest) { b.y = A.rest; b.vy = 0; if (!b.landed) { b.landed = true; shakeT = 0.4; api.sfx('hard'); puff(b.x, gy - 4, '#cfd3ff', 14, 120); } }
+          } else b.y += (gy - 196 - b.y) * Math.min(1, dt * 2);
+          if (b.t > 1.6) { b.state = def.first; b.t = 0; b.cd = 0.8; }
+          return;
+        }
+        if (b.state === 'defeat') {
           b.ang += dt * 10; b.s = Math.max(0.3, 1 - b.t * 0.35); b.y -= 60 * dt;
-          if (Math.random() < dt * 20) puff(b.x + rand(-30, 30), b.y + rand(-20, 20), '#cfd3ff', 2, 80);
+          if (Math.random() < dt * 20) puff(b.x + rand(-30, 30), b.y + rand(-20, 20), def.colors[0], 2, 80);
           if (b.t > 2.2) {
-            b.state = 'gone';
+            b.state = 'gone'; shots = []; marks = [];
             const flag = objs.find((o) => o.k === 'flag');
             if (flag) { flag.hidden = false; puff(flag.x + 6, flag.y + 40, '#ffd23f', 24, 160); }
             msg = 'YOU WON! GRAB THE FLAG!'; msgT = 2.2;
@@ -1348,68 +1625,69 @@
           }
           return;
         }
-        if (touching && b.state !== 'tired' && b.state !== 'gone') hurt();
+        if (b.state === 'gone') return;
+        def.ai(b, dt, A);
+
+        const box = { x: b.x - b.w / 2, y: b.y - b.h / 2 + (b.dy || 0), w: b.w, h: b.h - (b.dy || 0) };
+        const touching = (!def.solid || def.solid(b)) && player.x < box.x + box.w && player.x + player.w > box.x && player.y < box.y + box.h && player.y + player.h > box.y;
+        const vul = def.vul(b);
+        if (touching && vul && player.vy > 0 && player.y + player.h < box.y + 22 && b.hitT <= 0) {
+          b.hp--; b.hitT = 0.9;
+          player.vy = -(player.jumpV || JUMP_V) * 0.9; player.boost = true; player.inv = Math.max(player.inv, 0.7);
+          api.sfx('hit'); shakeT = 0.3;
+          api.fx.burst(b.x, b.y, { colors: def.colors, n: 26, speed: 210 });
+          popup(b.x, b.y - b.h / 2 - 14, b.hp ? 'OUCH!' : 'NOOO!', '#ffd23f');
+          shots = []; marks = [];
+          if (b.hp <= 0) { b.state = 'defeat'; b.t = 0; b.dy = 0; bossBonus = lvl.w === WORLDS.length - 1 ? 1500 : 1000; api.sfx('explode'); }
+          else { def.onHit(b, A); if (b.hp === 1) { msg = 'ONE MORE HIT!'; msgT = 1.2; } }
+        } else if (touching && !vul) hurt();
       }
 
       function drawBoss(g) {
-        const b = boss;
-        if (bolt) {
-          if (!bolt.hit) { // warning: a flashing column
-            if (Math.floor(bolt.t * 10) % 2) { g.fillStyle = 'rgba(255,210,63,0.25)'; g.fillRect(bolt.x - 14, b.y, 28, groundY() - b.y); }
-            g.fillStyle = '#ffd23f'; g.fillRect(bolt.x - 10, groundY() - 4, 20, 4);
-          } else { // zap!
+        const b = boss, def = BOSS_DEFS[b.kind], gy = groundY();
+        // warnings
+        marks.forEach((m) => {
+          if (m.kind === 'bolt' && !m.hit) {
+            if (Math.floor(m.t * 10) % 2) { g.fillStyle = 'rgba(255,210,63,0.25)'; g.fillRect(m.x - 14, m.top, 28, gy - m.top); }
+            g.fillStyle = '#ffd23f'; g.fillRect(m.x - 10, gy - 4, 20, 4);
+          } else if (m.kind === 'bolt') {
             g.fillStyle = '#fff6a0';
-            let x = bolt.x, y = b.y + 20;
-            while (y < groundY()) { const nx = bolt.x + rand(-10, 10), ny = Math.min(groundY(), y + 26); g.beginPath(); g.moveTo(x - 4, y); g.lineTo(nx - 4, ny); g.lineTo(nx + 4, ny); g.lineTo(x + 4, y); g.fill(); x = nx; y = ny; }
+            let x = m.x, y = m.top + 20;
+            while (y < gy) { const nx = m.x + rand(-10, 10), ny = Math.min(gy, y + 26); g.beginPath(); g.moveTo(x - 4, y); g.lineTo(nx - 4, ny); g.lineTo(nx + 4, ny); g.lineTo(x + 4, y); g.fill(); x = nx; y = ny; }
+          } else if (m.kind === 'drop') {
+            if (Math.floor(m.t * 10) % 2) { g.fillStyle = 'rgba(168,232,255,0.25)'; g.fillRect(m.x - 10, gy - 300, 20, 300); }
+            g.fillStyle = '#a8e8ff'; g.fillRect(m.x - 9, gy - 4, 18, 4);
           }
-        }
-        g.fillStyle = '#7cc8ff';
-        drops.forEach((d) => { g.fillRect(d.x - 2, d.y + 3, 4, 7); g.fillRect(d.x - 1, d.y, 2, 3); });
+        });
+        // shots
+        shots.forEach((q) => {
+          if (q.k === 'rain') { g.fillStyle = '#7cc8ff'; g.fillRect(q.x - 2, q.y - 2, 4, 7); g.fillRect(q.x - 1, q.y - 5, 2, 3); }
+          else if (q.k === 'rock') { g.fillStyle = '#8a7a6a'; g.fillRect(q.x - q.r, q.y - q.r, q.r * 2, q.r * 2); g.fillStyle = '#5a4a3a'; g.fillRect(q.x - q.r, q.y + q.r - 3, q.r * 2, 3); }
+          else if (q.k === 'fire') { g.fillStyle = '#ff4d1a'; fillEllipse(g, q.x, q.y, q.r + 2, q.r + 2); g.fillStyle = '#ffd23f'; fillEllipse(g, q.x, q.y, q.r - 2, q.r - 2); }
+          else if (q.k === 'snow') { g.fillStyle = '#ffffff'; fillEllipse(g, q.x, q.y, q.r, q.r); g.fillStyle = '#c0d8f0'; g.fillRect(q.x - 3, q.y + 2, 6, 3); }
+          else if (q.k === 'ice') { g.fillStyle = '#a8e8ff'; g.beginPath(); g.moveTo(q.x - 6, q.y - 12); g.lineTo(q.x + 6, q.y - 12); g.lineTo(q.x, q.y + 8); g.fill(); }
+          else if (q.k === 'orb') { g.fillStyle = Math.floor((t || 0) * 16) % 2 ? '#4ef0ff' : '#c77dff'; fillEllipse(g, q.x, q.y, q.r + 2, q.r + 2); g.fillStyle = '#fff'; fillEllipse(g, q.x, q.y, 3, 3); }
+          else if (q.k === 'wave') { g.fillStyle = '#ff4fa3'; g.beginPath(); g.arc(q.x, q.y + q.r, q.r + 2, Math.PI, 0); g.fill(); }
+        });
         if (b.state === 'gone') return;
+        // a shadow shows where a leaping boss will land
+        if (b.state === 'hop' || b.state === 'enter') { g.fillStyle = 'rgba(0,0,0,0.3)'; fillEllipse(g, b.x, gy - 2, 30, 5); }
         g.save(); g.translate(b.x, b.y); g.rotate(b.state === 'defeat' ? b.ang : 0); g.scale(b.s, b.s);
-        const flash = b.hitT > 0 && Math.floor(b.hitT * 16) % 2;
-        const dark = flash ? '#ffffff' : b.state === 'tired' ? '#7a7e9a' : '#4a4e6a', light = flash ? '#ffffff' : '#6a6e8a';
-        // fluffy storm-cloud body
-        g.fillStyle = dark;
-        [[-22, 4, 18], [0, -4, 24], [22, 4, 18], [-10, 10, 16], [12, 10, 16]].forEach(([x, y, r]) => { g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); });
-        g.fillStyle = light; g.beginPath(); g.arc(-4, -14, 12, 0, Math.PI * 2); g.fill();
-        // top hat
-        g.fillStyle = '#1a1a2a'; g.fillRect(-14, -46, 28, 22); g.fillRect(-20, -26, 40, 5);
-        g.fillStyle = '#ff4d6d'; g.fillRect(-14, -32, 28, 4);
-        // face
-        const tired = b.state === 'tired';
-        g.fillStyle = '#fff';
-        g.fillRect(-16, -6, 11, 10); g.fillRect(5, -6, 11, 10);
-        g.fillStyle = '#1a1a2a';
-        if (tired) { // dizzy x eyes
-          g.fillRect(-14, -4, 3, 3); g.fillRect(-9, 1, 3, 3); g.fillRect(-9, -4, 3, 3); g.fillRect(-14, 1, 3, 3);
-          g.fillRect(7, -4, 3, 3); g.fillRect(12, 1, 3, 3); g.fillRect(12, -4, 3, 3); g.fillRect(7, 1, 3, 3);
-        } else {
-          const look = clamp((player.x - b.x) / 60, -1, 1) * 2;
-          g.fillRect(-12 + look, -3, 4, 5); g.fillRect(9 + look, -3, 4, 5);
-          // angry eyebrows
-          g.fillRect(-18, -10, 6, 3); g.fillRect(-13, -8, 6, 3); g.fillRect(12, -10, 6, 3); g.fillRect(7, -8, 6, 3);
-        }
-        // monocle (he is a Baron, after all)
-        g.strokeStyle = '#ffd23f'; g.lineWidth = 2; g.beginPath(); g.arc(10.5, -1, 8, 0, Math.PI * 2); g.stroke();
-        g.fillRect(17, 6, 2, 10);
-        // mouth: a frown, or a wobbly one when tired
-        g.fillStyle = '#1a1a2a';
-        if (tired) g.fillRect(-6, 12, 12, 3); else { g.fillRect(-7, 14, 14, 3); g.fillRect(-9, 16, 3, 3); g.fillRect(6, 16, 3, 3); }
+        def.draw(g, b, b.hitT > 0 && Math.floor(b.hitT * 16) % 2);
         g.restore();
-        if (tired) { // stars spin round his hat
+        if (def.vul(b) && b.state !== 'defeat') { // spinning stars: now's your chance!
           for (let i = 0; i < 3; i++) {
             const a = (t || 0) * 4 + i * 2.1;
-            api.text(g, '*', b.x + Math.cos(a) * 30, b.y - 52 + Math.sin(a) * 6, 1.5, '#ffd23f', 'center');
+            api.text(g, '*', b.x + Math.cos(a) * 30, b.y - b.h / 2 - 22 + (b.dy || 0) + Math.sin(a) * 6, 1.5, '#ffd23f', 'center');
           }
         }
       }
 
       function drawBossBar(g) {
         const y = VIEW_Y + VIEW_H - 26;
-        g.fillStyle = 'rgba(0,0,0,0.55)'; g.fillRect(60, y, 240, 22);
-        api.text(g, 'BARON DRIZZLE', 70, y + 7, 1.5, '#cfd3ff');
-        for (let i = 0; i < 3; i++) api.text(g, '@', 246 + i * 16, y + 5, 2, i < boss.hp ? '#7cc8ff' : '#2a2a48');
+        g.fillStyle = 'rgba(0,0,0,0.55)'; g.fillRect(50, y, 260, 22);
+        api.text(g, lvl.world.bossName, 60, y + 7, 1.5, '#cfd3ff');
+        for (let i = 0; i < 3; i++) api.text(g, '@', 254 + i * 16, y + 5, 2, i < boss.hp ? BOSS_DEFS[boss.kind].colors[0] : '#2a2a48');
       }
 
       // ------------------------------------------------------------ story
@@ -1945,6 +2223,9 @@
           const q = node(n), open = unlocked(n), done = !!save.cleared[n], sel = n === mapSel;
           const r = sel ? 24 + Math.sin(mapT * 5) * 2 : 22;
           g.fillStyle = 'rgba(0,0,0,0.35)'; g.beginPath(); g.arc(q.x + 2, q.y + 3, r, 0, Math.PI * 2); g.fill();
+          if (n % LEVELS_PER_WORLD === LEVELS_PER_WORLD - 1) { // boss level: red ring
+            g.fillStyle = open ? '#ff4d6d' : '#5a2a3a'; g.beginPath(); g.arc(q.x, q.y, r + 4, 0, Math.PI * 2); g.fill();
+          }
           g.fillStyle = !open ? '#2a2a3a' : done ? '#5ee35e' : '#ffd23f';
           g.beginPath(); g.arc(q.x, q.y, r, 0, Math.PI * 2); g.fill();
           g.fillStyle = !open ? '#3a3a4a' : done ? '#3aa83a' : '#c8941a';
@@ -1993,7 +2274,7 @@
           g.fillStyle = 'rgba(0,0,0,0.6)'; g.fillRect(0, 200, W, 112);
           api.text(g, 'WORLD ' + (lvl.w + 1) + '-' + (lvl.k + 1), W / 2, 214, 3, '#fff', 'center');
           api.text(g, lvl.world.name, W / 2, 252, 2, lvl.world.top, 'center');
-          const cap = lvl.arenaCol >= 0 ? 'FIND BARON DRIZZLE AT THE END!' : WORLD_STORY[lvl.w];
+          const cap = lvl.arenaCol >= 0 ? 'BOSS AHEAD: ' + lvl.world.bossName + '!' : WORLD_STORY[lvl.w];
           api.text(g, cap, W / 2, 282, cap.length > 34 ? 1 : 1.5, '#ffd23f', 'center');
           g.globalAlpha = 1;
         }

@@ -16,12 +16,23 @@ No build step and no dependencies: just HTML, CSS and JavaScript.
 
 **The story:** grumpy Baron Drizzle, a storm cloud in a top hat, broke the
 Star Lantern that lights the valley at night, and its 72 Starlight Gems
-scattered across six worlds. Find the gems, chase him to the moon and beat
-him in a boss fight at the end of level 6-4: dodge his rain and lightning,
-then stomp him 3 times when he gets tired. There's an opening and an ending,
-plus a secret "perfect" ending for finding all 72 gems. The lantern on the
-world map lights up as you collect gems, and the STORY button replays the
-opening.
+scattered across six worlds. Find the gems and get past the Baron's
+henchmen: **every world ends with a boss fight** (the last level of each
+world, marked with a red ring on the map). Dodge each boss's attacks, then
+stomp it 3 times when it's vulnerable (spinning stars show when):
+
+| World | Boss | Watch out for | Stomp when |
+|---|---|---|---|
+| Green Meadow | King Gloop, a giant crowned slime | He leaps at you (watch his shadow), landing shockwaves | He's sitting on the ground |
+| Crystal Caves | Digger Dot, a mole in a miner's helmet | Thrown rocks, tunnels under you and bursts up | She's dazed |
+| Lava Peaks | Sir Sizzle, a living fireball | Bouncing fireballs | He cools to stone |
+| Frosty Summit | Big Brrr, a yeti | Rolling snowballs, falling icicles, a charge | He hits the wall and gets dizzy |
+| Cloud Kingdom | Jolt, an electric jellyfish | Sparks aimed at you | Her power drains and she sinks |
+| Moon Base | Baron Drizzle himself | Rain, and lightning after a flashing warning | He's tired |
+
+Bosses speed up after each hit. There's an opening and an ending, plus a
+secret "perfect" ending for finding all 72 gems. The lantern on the world
+map lights up as you collect gems, and the STORY button replays the opening.
 
 **Pick your hero.** Each one has a special ability:
 
