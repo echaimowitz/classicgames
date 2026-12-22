@@ -12,11 +12,25 @@ No build step and no dependencies: just HTML, CSS and JavaScript.
 
 | Game | What it is | Touch | Keyboard |
 |---|---|---|---|
-| **Pixel Peaks** | Side-scrolling platformer starring Pip the fox: 3 worlds (Green Meadow, Crystal Caves, Lava Peaks) × 4 levels. Stomp slimes and bats, dodge hedgehogs and lava jumpers, bump star boxes, bounce on springs, ride moving platforms, hit checkpoints, and find 3 hidden gems per level | On-screen ← → and JUMP buttons (multitouch) | ← → / A D, Space / ↑ to jump (hold for higher) |
+| **Pixel Peaks** | Side-scrolling platformer with 6 worlds × 4 levels: Green Meadow, Crystal Caves, Lava Peaks, Frosty Summit (slippery ice), Cloud Kingdom (floating islands) and Moon Base (low gravity). Stomp slimes and bats, dodge hedgehogs and lava jumpers, bump star boxes, bounce on springs, ride moving platforms, hit checkpoints, and find 3 hidden gems per level | On-screen ← → and JUMP buttons (multitouch) | ← → / A D, Space / ↑ to jump (hold for higher), C on the map to change hero |
 
-Clearing a level unlocks the next one on the world map. Your best score and
-gems are saved per level. `tools/check-levels.js` proves every level can be
-finished and every gem reached, using the game's own physics.
+**Pick your hero.** Each one has a special ability:
+
+| Hero | Ability |
+|---|---|
+| Pip the Fox | All-rounder |
+| Bruno the Bear | 5 hearts, a bit slower |
+| Pebble the Penguin | Never slips, and zooms on ice |
+| Stripes the Tiger | Fastest runner |
+| Clover the Bunny | Super high jumps |
+| Hoot the Owl | Hold jump to glide |
+| Bamboo the Panda | Coin magnet |
+| Ribbit the Frog | Double jump |
+
+Clearing a level unlocks the next one on the world map, which has two pages.
+Your best score and gems are saved per level. `tools/check-levels.js` uses the
+game's own physics to show that every hero can finish every level and reach
+every gem.
 
 ### Math puzzles
 
