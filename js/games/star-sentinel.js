@@ -88,6 +88,7 @@
     title: 'Star Sentinel',
     tagline: 'Alien waves swoop and dive. Your cannon auto-fires: just steer.',
     color: '#c77dff',
+    modes: CG.DIFFICULTY,
     controls: {
       touch: ['DRAG ANYWHERE TO STEER', 'YOUR CANNON AUTO-FIRES', 'DODGE THE DIVERS!'],
       keys: ['MOUSE OR { } ARROWS STEER', 'YOUR CANNON AUTO-FIRES', 'DODGE THE DIVERS!'],
@@ -116,7 +117,7 @@
       }
 
       function reset() {
-        score = 0; lives = 3; wave = 0; nextLife = 10000;
+        score = 0; lives = api.diff(5, 3, 2); wave = 0; nextLife = 10000;
         player = { x: W / 2, tx: null, alive: true, inv: 0 };
         shots = []; bombs = []; parts = []; pickups = [];
         twinT = 0; respawnT = 0; overT = 0; swayT = 0; fireT = 0;
@@ -244,9 +245,9 @@
         diveT -= dt;
         const formation = enemies.filter((e) => e.state === 'form');
         const diving = enemies.filter((e) => e.state === 'dive').length;
-        const maxDivers = Math.min(1 + Math.floor(wave / 2), 5);
+        const maxDivers = Math.min(api.diff(1, 1, 2) + Math.floor(wave / api.diff(3, 2, 2)), api.diff(3, 5, 6));
         if (diveT <= 0 && formation.length && player.alive) {
-          diveT = Math.max(0.6, 2.3 - wave * 0.15) * rand(0.7, 1.3);
+          diveT = Math.max(api.diff(1, 0.6, 0.45), api.diff(3, 2.3, 1.8) - wave * 0.15) * rand(0.7, 1.3);
           if (diving < maxDivers) {
             const leader = pick(formation);
             startDive(leader);

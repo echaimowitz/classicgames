@@ -82,6 +82,7 @@
     title: 'Brickfall',
     tagline: 'Smash 8 hand-built walls. Catch capsules for multi-ball and more.',
     color: '#ffd23f',
+    modes: CG.DIFFICULTY,
     controls: {
       touch: ['DRAG ANYWHERE TO MOVE', 'TAP TO LAUNCH THE BALL', 'CATCH THE CAPSULES!'],
       keys: ['MOUSE OR { } ARROWS MOVE', 'CLICK OR SPACE TO LAUNCH', 'CATCH THE CAPSULES!'],
@@ -106,7 +107,7 @@
       let wideT, slowT, launchHint, dead;
 
       function reset() {
-        score = 0; lives = 3; level = 0;
+        score = 0; lives = api.diff(5, 3, 2); level = 0;
         loadLevel();
       }
 
@@ -134,7 +135,7 @@
         newBall();
       }
 
-      const baseSpeed = () => Math.min(330 + level * 16, 480);
+      const baseSpeed = () => Math.min(api.diff(270, 330, 390) + level * 16, api.diff(420, 480, 560));
 
       function newBall() {
         balls = [{ x: paddle.x, y: PADDLE_Y - PH / 2 - R, vx: 0, vy: 0, speed: baseSpeed(), stuck: true, off: 0 }];

@@ -93,6 +93,17 @@ button { font: inherit; color: inherit; touch-action: manipulation; cursor: poin
   outline: none;
 }
 .cart:active { transform: translateY(3px); box-shadow: 0 1px 0 #000; }
+/* cards drop in one after another when the menu opens */
+@keyframes cart-in {
+  from { opacity: 0; transform: translateY(18px) scale(0.96); }
+  to { opacity: 1; transform: none; }
+}
+.cart { animation: cart-in 0.45s cubic-bezier(.2,.9,.3,1.25) both; animation-delay: calc(var(--i, 0) * 35ms); }
+.cart.soon { animation: none; }
+@keyframes logo-float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-4px); } }
+#logo canvas { animation: logo-float 3.2s ease-in-out infinite; }
+#logo canvas:last-child { animation-delay: -1.6s; }
+@media (prefers-reduced-motion: reduce) { .cart, #logo canvas { animation: none; } }
 .cart-art {
   width: 100%;
   aspect-ratio: 4 / 3;

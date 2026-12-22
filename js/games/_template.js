@@ -37,6 +37,11 @@
     //                 (color may be a palette like { a: '#f00', b: '#fff' } for multi-colour art)
     //   api.shake(amount, seconds), api.gameOver(score), api.isTouch
     //   api.rand(a, b), api.randInt(a, b), api.clamp(v, a, b), api.pick(array)
+    //   api.input.touchIn(rect) / tappedIn(rect) - on-screen buttons, several fingers at once
+    //   api.mode(), api.diff(easy, normal, hard) - levels (add `modes: CG.DIFFICULTY` above)
+    //   api.fx.burst(x, y, {color, n, speed}), api.fx.popup(x, y, text, color),
+    //   api.fx.confetti(n), api.fx.flash(color) - particles and celebrations
+    //   api.gameOver(score, {title: 'SOLVED!', color: '#5ee35e'}) - custom end title
     create(api) {
       let x, score;
 

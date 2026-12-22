@@ -81,6 +81,7 @@
     title: 'Maze Bandit',
     tagline: 'Grab every coin in the vault while four guard robots hunt you.',
     color: '#ff8c42',
+    modes: CG.DIFFICULTY,
     controls: {
       touch: ['SWIPE TO CHANGE DIRECTION', 'GRAB EVERY COIN', 'STARS FREEZE THE GUARDS'],
       keys: ['ARROWS OR WASD TO MOVE', 'GRAB EVERY COIN', 'STARS FREEZE THE GUARDS'],
@@ -105,7 +106,7 @@
       let distMap = null, distFrom = '', startP = null;
 
       function reset() {
-        level = 1; score = 0; lives = 3;
+        level = 1; score = 0; lives = api.diff(5, 3, 2);
         loadLevel();
       }
 
@@ -145,7 +146,7 @@
 
       const isOpen = (x, y) => x >= 0 && x < COLS && y >= 0 && y < ROWS && grid[y][x] !== '#';
       const canGo = (e, d) => isOpen(e.cx + DIRS[d][0], e.cy + DIRS[d][1]);
-      const guardSpeed = () => Math.min(4.3 + (level - 1) * 0.3, 6.0);
+      const guardSpeed = () => Math.min(api.diff(3.5, 4.3, 5.0) + (level - 1) * 0.3, api.diff(5.4, 6.0, 6.6));
 
       // breadth-first "how many steps from here" maps, used for real path-finding
       function bfsFrom(sx, sy) {

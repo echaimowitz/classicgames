@@ -45,6 +45,7 @@
     title: 'Road Hopper',
     tagline: 'Hop a chick through traffic and across the river to the nests.',
     color: '#5ee35e',
+    modes: CG.DIFFICULTY,
     controls: {
       touch: ['TAP TO HOP FORWARD', 'SWIPE TO HOP ANY WAY', 'RIDE LOGS, AVOID WATER'],
       keys: ['ARROW KEYS TO HOP', 'RIDE LOGS, AVOID WATER', 'FILL ALL FOUR NESTS'],
@@ -67,7 +68,7 @@
 
       function makeLanes() {
         lanes = {};
-        const mult = 1 + (level - 1) * 0.14;
+        const mult = api.diff(0.8, 1, 1.2) + (level - 1) * 0.14;
         Object.keys(LANES).forEach((k) => {
           const d = LANES[k], r = +k;
           const items = [];
@@ -83,7 +84,7 @@
       }
 
       function reset() {
-        level = 1; lives = 3; score = 0;
+        level = 1; lives = api.diff(5, 3, 2); score = 0;
         nests = NEST_COLS.map(() => false);
         makeLanes();
         newHopper();

@@ -32,6 +32,7 @@
     title: 'Sky Shield',
     tagline: 'Tap the sky to burst incoming missiles before they flatten your cities.',
     color: '#ff8c42',
+    modes: CG.DIFFICULTY,
     controls: {
       touch: ['TAP THE SKY TO FIRE', 'CATCH MISSILES IN BLASTS', 'SAVE AMMO FOR BONUS'],
       keys: ['CLICK THE SKY TO FIRE', 'OR ARROWS + SPACE', 'SAVE AMMO FOR BONUS'],
@@ -68,8 +69,8 @@
         startWave();
       }
 
-      const waveCount = () => 8 + wave * 2;
-      const missileSpeed = () => Math.min(26 + wave * 6, 90);
+      const waveCount = () => api.diff(6, 8, 10) + wave * 2;
+      const missileSpeed = () => Math.min(api.diff(20, 26, 34) + wave * api.diff(4.5, 6, 7), api.diff(70, 90, 110));
       const splitChance = () => (wave >= 3 ? Math.min(0.12 + (wave - 3) * 0.05, 0.4) : 0);
 
       function startWave() {

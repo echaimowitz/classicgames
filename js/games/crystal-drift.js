@@ -23,6 +23,7 @@
     title: 'Crystal Drift',
     tagline: 'Shatter space rocks and scoop up crystals. Your ship aims itself.',
     color: '#4ecbff',
+    modes: CG.DIFFICULTY,
     controls: {
       touch: ['DRAG ANYWHERE TO FLY', 'SHIP AIMS AND FIRES ITSELF', 'GRAB CRYSTALS FOR COMBOS'],
       keys: ['MOUSE OR ARROWS TO FLY', 'SHIP AIMS AND FIRES ITSELF', 'GRAB CRYSTALS FOR COMBOS'],
@@ -51,7 +52,7 @@
       let score, lives, wave, waveT, fireT, combo, comboT, msg, msgT, nextLife, respawnT, overT, seekT, drag;
 
       function reset() {
-        score = 0; lives = 3; wave = 0; nextLife = 10000;
+        score = 0; lives = api.diff(5, 3, 2); wave = 0; nextLife = 10000;
         combo = 0; comboT = 0; respawnT = 0; overT = 0; fireT = 0;
         bullets = []; rocks = []; crystals = []; seekers = []; parts = []; texts = [];
         ship = newShip();
@@ -284,7 +285,7 @@
           if (s.flash > 0) s.flash -= dt;
           const tx = ship.alive ? ship.x : W / 2, ty = ship.alive ? ship.y : H / 2;
           const a = Math.atan2(ty - s.y, tx - s.x);
-          const sp = Math.min(50 + wave * 8, 160);
+          const sp = Math.min(api.diff(36, 50, 66) + wave * 8, api.diff(120, 160, 200));
           s.vx += (Math.cos(a) * sp - s.vx) * 1.5 * dt;
           s.vy += (Math.sin(a) * sp - s.vy) * 1.5 * dt;
           s.x += s.vx * dt; s.y += s.vy * dt;

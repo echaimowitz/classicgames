@@ -34,6 +34,7 @@
     title: 'Bug Blaster',
     tagline: 'Split a winding bug into pieces before it reaches your patch.',
     color: '#a77bff',
+    modes: CG.DIFFICULTY,
     controls: {
       touch: ['DRAG ANYWHERE TO MOVE', 'YOUR BLASTER FIRES ITSELF', 'HEADS ARE WORTH THE MOST'],
       keys: ['MOUSE OR ARROWS TO MOVE', 'YOUR BLASTER FIRES ITSELF', 'HEADS ARE WORTH THE MOST'],
@@ -68,7 +69,7 @@
         }
       }
 
-      const speed = () => Math.min(7 + wave * 0.7, 13); // cells per second
+      const speed = () => Math.min(api.diff(5.5, 7, 8.5) + wave * 0.7, api.diff(11, 13, 15)); // cells per second
 
       function spawnBug() {
         segs = [];
@@ -88,7 +89,7 @@
       function reset() {
         crystals = new Map();
         seedCrystals(42);
-        lives = 3; score = 0; wave = 1; nextLifeAt = 12000;
+        lives = api.diff(5, 3, 2); score = 0; wave = 1; nextLifeAt = 12000;
         ship = { x: W / 2, y: cy(ROWS - 2) };
         bullet = null; spider = null; spiderT = rand(5, 9);
         bits = [];
